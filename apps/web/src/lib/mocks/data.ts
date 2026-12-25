@@ -11,8 +11,8 @@ type MockModel = {
 };
 
 export const MODELS: MockModel[] = [
-  { id: "gemini-2.5-flash", provider: "google", baseLatencyMs: 380, msPerToken: 4.5 },
-  { id: "llama-3.3-70b", provider: "groq", baseLatencyMs: 210, msPerToken: 3.4 },
+  { id: "gemini-3.8-flash", provider: "google", baseLatencyMs: 380, msPerToken: 4.5 },
+  { id: "openai/gpt-oss-120b", provider: "groq", baseLatencyMs: 210, msPerToken: 3.4 },
   { id: "gpt-4o-mini", provider: "openai", baseLatencyMs: 520, msPerToken: 9 },
 ];
 
