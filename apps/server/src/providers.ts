@@ -1,3 +1,4 @@
+import type { ModelInfo } from "@peek/shared";
 import { z } from "zod";
 import { ApiHttpError } from "./errors.ts";
 
@@ -71,7 +72,7 @@ const geminiSchema = z.object({
   }),
 });
 
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta";
+export const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 const google: Provider = {
   name: "Google",
@@ -102,6 +103,7 @@ const google: Provider = {
 
 const openai = chatProvider("OpenAI", "OPENAI_API_KEY", "https://api.openai.com/v1");
 const groq = chatProvider("Groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1");
+export const PROVIDERS: Record<ModelInfo["provider"], Provider> = { google, groq, openai };
 
 function findProvider(model: string) {
   if (model.startsWith("gemini-")) return google;
