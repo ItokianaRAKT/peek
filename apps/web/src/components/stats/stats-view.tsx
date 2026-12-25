@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
+import { ResizeHandle } from "@/components/resize-handle";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { getStats } from "@/lib/api/services";
 import { statsRangeSchema, type StatsRange } from "@peek/shared";
@@ -47,10 +48,18 @@ function StatsContent({ projectId, range }: { projectId: string; range: StatsRan
   return (
     <div className="flex flex-col gap-5 p-6">
       <KpiCards stats={stats} range={range} />
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,var(--panel-stats,1fr))_1.25rem_minmax(0,1fr)] xl:gap-x-0">
         <Panel title="Model Breakdown">
           <ModelTable models={stats.models} />
         </Panel>
+        <ResizeHandle
+          variable="--panel-stats"
+          label="Resize the model breakdown"
+          unit="%"
+          min={25}
+          max={75}
+          className="hidden xl:block"
+        />
         <Panel title="Daily Request Volume" note="Last 7 days, UTC">
           <ActivityChart activity={stats.activity} />
         </Panel>
