@@ -58,10 +58,10 @@ test("calls Google and Groq in their own format, and stores the run", async () =
         })
       : chat("Hi"),
   );
-  const { runId, results } = await compare(["gemini-2.5-flash", "openai/gpt-oss-120b"], "Be brief.");
+  const { runId, results } = await compare(["gemini-3.8-flash", "openai/gpt-oss-120b"], "Be brief.");
 
   const [gemini, groq] = calls;
-  assert.equal(gemini.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+  assert.equal(gemini.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent");
   assert.equal(gemini.headers.get("x-goog-api-key"), SECRET);
   assert.deepEqual(gemini.body, {
     contents: [{ role: "user", parts: [{ text: "Hello" }] }],
@@ -77,11 +77,11 @@ test("calls Google and Groq in their own format, and stores the run", async () =
   assert.match(runId, /^run_[0-9a-f-]{36}$/);
   assert.deepEqual(results, [
     {
-      modelId: "gemini-2.5-flash",
+      modelId: "gemini-3.8-flash",
       response: '{"a":1}',
       error: null,
       latencyMs: results[0].latencyMs,
-      costUsd: calculateCost("gemini-2.5-flash", 10, 12),
+      costUsd: calculateCost("gemini-3.8-flash", 10, 12),
       promptTokens: 10,
       completionTokens: 12,
       validJson: true,
@@ -117,6 +117,7 @@ test("a failing model gets a readable error without secrets, and the other still
     [() => new Response(`Incorrect API key: ${SECRET}`, { status: 401 }), /refused the API key.*OPENAI_API_KEY/],
     [() => new Response(SECRET, { status: 429 }), /rate limit/],
     [() => new Response(SECRET, { status: 500 }), /HTTP 500/],
+    [() => new Response(SECRET, { status: 503 }), /overloaded.*gpt-4o-mini/],
     [() => new Response(`<html>${SECRET}`), /cannot read/],
     [() => Response.json({ detail: SECRET }), /cannot read/],
     [() => chat(null), /no text \(stop\)/],
@@ -140,7 +141,7 @@ test("a blocked Gemini prompt is an error that gives the reason", async () => {
       ? Response.json({ promptFeedback: { blockReason: "SAFETY" }, usageMetadata: { promptTokenCount: 10 } })
       : chat("Hi"),
   );
-  const { results } = await setup().compare(["gemini-2.5-flash", "gpt-4o"]);
+  const { results } = await setup().compare(["gemini-3.8-flash", "gpt-4o"]);
   assert.equal(results[0].error, "Google returned no text (SAFETY).");
 });
 
