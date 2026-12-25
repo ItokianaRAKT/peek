@@ -1,0 +1,26 @@
+{
+  "name": "@peek/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/index.ts",
+    "start": "node --env-file-if-exists=.env src/index.ts",
+    "typecheck": "tsc",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "@peek/shared": "workspace:*",
+    "better-sqlite3": "13.2.0",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9",
+    "@types/node": "^20",
+    "drizzle-kit": "0.31.11",
+    "typescript": "^5"
+  }
+}
