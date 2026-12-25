@@ -1,6 +1,6 @@
 import { Pill } from "@/components/pill";
 import { formatCost, formatCount, formatLatency } from "@/lib/format";
-import type { ArenaModelResult } from "@/lib/schemas/arena";
+import type { ArenaModelResult } from "@peek/shared";
 
 export function ResultCard({
   result,

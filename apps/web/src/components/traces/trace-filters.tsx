@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import type { TraceFilters, TraceStatus } from "@/lib/schemas/trace";
+import type { TraceFilters, TraceStatus } from "@peek/shared";
 
 const SEARCH_DELAY_MS = 250;
 const CHIP_CLASS = "rounded-full border border-border py-1 text-xs";

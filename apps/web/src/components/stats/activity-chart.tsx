@@ -1,5 +1,5 @@
 import { formatCount } from "@/lib/format";
-import type { StatsSummary } from "@/lib/schemas/stats";
+import type { StatsSummary } from "@peek/shared";
 
 // Days are UTC calendar days, so they must not shift with the viewer's timezone.
 const dayFormat = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });

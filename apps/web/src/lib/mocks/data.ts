@@ -1,6 +1,4 @@
-import type { ApiError } from "../schemas/api-error.ts";
-import type { Project } from "../schemas/project.ts";
-import type { Trace } from "../schemas/trace.ts";
+import type { ApiError, Project, Trace } from "@peek/shared";
 import { SCENARIOS } from "./scenarios.ts";
 
 const DAY_MS = 86_400_000;

@@ -1,8 +1,15 @@
 import { ApiRequestError } from "../api/client.ts";
-import type { ArenaComparisonResult, ArenaModelResult, ArenaRunRequest, ArenaVote } from "../schemas/arena.ts";
-import type { Project } from "../schemas/project.ts";
-import type { StatsRange, StatsSummary } from "../schemas/stats.ts";
-import type { Trace, TraceFilters } from "../schemas/trace.ts";
+import type {
+  ArenaComparisonResult,
+  ArenaModelResult,
+  ArenaRunRequest,
+  ArenaVote,
+  Project,
+  StatsRange,
+  StatsSummary,
+  Trace,
+  TraceFilters,
+} from "@peek/shared";
 import { costOf, countTokens, mockProjects, mockTraces, MODELS } from "./data.ts";
 import { SCENARIOS } from "./scenarios.ts";
 

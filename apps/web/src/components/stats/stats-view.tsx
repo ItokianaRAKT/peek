@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { getStats } from "@/lib/api/services";
-import { statsRangeSchema, type StatsRange } from "@/lib/schemas/stats";
+import { statsRangeSchema, type StatsRange } from "@peek/shared";
 import { useActiveProject } from "@/lib/store";
 import { useQuery } from "@/lib/use-query";
 import { ActivityChart } from "./activity-chart";

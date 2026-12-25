@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
 import { runArenaComparison, voteArenaWinner } from "@/lib/api/services";
-import type { ArenaComparisonResult, ArenaRunRequest } from "@/lib/schemas/arena";
+import type { ArenaComparisonResult, ArenaRunRequest } from "@peek/shared";
 import { useActiveProject, usePeekStore } from "@/lib/store";
 import { ResultCard } from "./result-card";
 

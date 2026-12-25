@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { getProjects } from "./api/services.ts";
-import type { Project } from "./schemas/project.ts";
-import type { Trace } from "./schemas/trace.ts";
+import type { Project, Trace } from "@peek/shared";
 
 type ProjectsState =
   | { status: "loading" }

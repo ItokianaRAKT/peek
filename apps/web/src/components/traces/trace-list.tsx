@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatCost, formatCount, formatDateTime, formatLatency } from "@/lib/format";
-import type { Trace } from "@/lib/schemas/trace";
+import type { Trace } from "@peek/shared";
 import { StatusDot } from "./status-dot";
 
 // shortcut: renders every trace returned, add paging to GET /api/traces past about 1,000 rows

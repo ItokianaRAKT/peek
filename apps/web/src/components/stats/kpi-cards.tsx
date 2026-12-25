@@ -1,5 +1,5 @@
 import { formatChange, formatCost, formatCount, formatLatency, formatPercent } from "@/lib/format";
-import type { StatsRange, StatsSummary } from "@/lib/schemas/stats";
+import type { StatsRange, StatsSummary } from "@peek/shared";
 
 export function KpiCards({ stats, range }: { stats: StatsSummary; range: StatsRange }) {
   const { previous, totalRequests } = stats;

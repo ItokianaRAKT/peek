@@ -1,4 +1,4 @@
-import type { TraceStatus } from "@/lib/schemas/trace";
+import type { TraceStatus } from "@peek/shared";
 
 export function StatusDot({ status, className = "" }: { status: TraceStatus; className?: string }) {
   const failed = status === "error";
