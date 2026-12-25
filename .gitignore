@@ -29,3 +29,6 @@ Thumbs.db
 *.db
 *.sqlite
 apps/server/data/
+
+# local mockups
+/design/
