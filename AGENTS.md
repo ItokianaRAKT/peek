@@ -7,7 +7,7 @@ Local observability and benchmarking platform for AI models. pnpm monorepo.
 | Path | Role |
 | --- | --- |
 | `apps/web` | Dashboard: Next.js App Router (`src/`), TypeScript strict, Tailwind CSS, Zustand, Zod |
-| `apps/server` | `@peek/server`: local API on port 4242, Hono, SQLite (`better-sqlite3`), Drizzle ORM |
+| `apps/server` | `@peek/server`: local API and OpenAI-compatible proxy on port 4242, Hono, SQLite (`better-sqlite3`), Drizzle ORM |
 | `packages/shared` | `@peek/shared`: Zod schemas, inferred types and model pricing, used by the web app and the server |
 | `packages/sdk` | `@peek/sdk`: TypeScript client that records AI calls (`withPeek`, `logTrace`) and sends them to the server, and the `peek init` command |
 
@@ -65,8 +65,11 @@ The dashboard calls the server by default, even without an `.env` file. To show 
 - Routes live in `src/routes/`. Read input with `parseBody` and `parseQuery` from `src/validation.ts`.
 - To return an error, throw `ApiHttpError(status, code, message)`. Any other exception is logged and becomes a 500 `INTERNAL_ERROR`.
 - Model providers live in `src/providers.ts`, called with plain `fetch`. A `ProviderError` message is shown to the user: never put a key or a provider's response body in it, and never log the original error.
+- The proxy lives in `src/routes/proxy.ts`, and `src/chat-completions.ts` reads what it forwards. It never changes the request body, the response body or the status, and records one trace per forwarded request, after the response.
+- A proxy trace or log never holds a key, a provider's error body or a raw `fetch` error. A failure to record never reaches the client.
+- `findProxyTarget` in `src/providers.ts` picks the provider from the model's prefix.
 - A simulated answer must say that it is simulated and name the missing variable.
-- Tests that reach a provider stub `fetch` and set the three provider keys themselves.
+- Tests that reach a provider stub `fetch` and set the three provider keys themselves. Proxy tests also set or clear `PEEK_PROXY_TARGET_URL`.
 - Traces hold private prompts and there is no authentication. Keep the server on `127.0.0.1`, with the `Host` check, the single CORS origin and the JSON content type required on writes.
 
 ## API contracts
@@ -84,8 +87,11 @@ Base URL: `NEXT_PUBLIC_PEEK_API_URL` (default `http://localhost:4242`). Bodies a
 | `POST /api/arena/compare` | `ArenaRunRequest` | `ArenaComparisonResult`; creates the project when it is unknown |
 | `POST /api/arena/vote` | `ArenaVote` | `ArenaVote`, or 404 `NOT_FOUND` for an unknown run; voting again replaces the vote |
 | `GET /api/stats` | query: `projectId`, `range` (`7d` or `30d`) | `StatsSummary` |
+| `POST /v1/chat/completions` | OpenAI format; optional headers `Authorization: Bearer <key>` and `x-peek-project` (default `proxy-default`) | The provider's response, JSON or SSE, unchanged |
+| `GET /v1/models` | | OpenAI list of the models in `MODEL_PRICING`, without the arena's aliases |
 
-- Any non-2xx response has an `ApiError` body: `{ "code": string, "message": string }`.
+- Any non-2xx response under `/api` has an `ApiError` body: `{ "code": string, "message": string }`.
+- Under `/v1`, Peek's own errors have OpenAI's shape, because its clients read it: `{ "error": { "message", "type", "param", "code" } }`. No key is a 401 and an unreachable provider a 502. Requests that Peek refuses are not recorded.
 - An invalid body or query is a 400 `VALIDATION_ERROR` whose message names the fields. Empty query values count as absent.
 - In an arena run, a failing model has `response: null` and a readable `error`, and the status stays 200. Arena runs are not recorded as traces.
 - The browser calls the server cross-origin, so the server must send CORS headers for the dashboard origin (`http://localhost:3000` in development).
