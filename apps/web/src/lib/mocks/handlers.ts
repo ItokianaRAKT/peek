@@ -1,16 +1,17 @@
 import { ApiRequestError } from "../api/client.ts";
-import type {
-  ArenaComparisonResult,
-  ArenaModelResult,
-  ArenaRunRequest,
-  ArenaVote,
-  Project,
-  StatsRange,
-  StatsSummary,
-  Trace,
-  TraceFilters,
+import {
+  calculateCost,
+  type ArenaComparisonResult,
+  type ArenaModelResult,
+  type ArenaRunRequest,
+  type ArenaVote,
+  type Project,
+  type StatsRange,
+  type StatsSummary,
+  type Trace,
+  type TraceFilters,
 } from "@peek/shared";
-import { costOf, countTokens, mockProjects, mockTraces, MODELS } from "./data.ts";
+import { countTokens, mockProjects, mockTraces, MODELS } from "./data.ts";
 import { SCENARIOS } from "./scenarios.ts";
 
 const DAY_MS = 86_400_000;
@@ -70,7 +71,7 @@ function answer(request: ArenaRunRequest, modelId: string, index: number): Arena
     response,
     error: null,
     latencyMs: Math.round((model.baseLatencyMs + completionTokens * model.msPerToken) * (0.8 + Math.random() * 0.6)),
-    costUsd: costOf(model, promptTokens, completionTokens),
+    costUsd: calculateCost(modelId, promptTokens, completionTokens),
     promptTokens,
     completionTokens,
     validJson: isJson(response),
