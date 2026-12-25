@@ -32,7 +32,8 @@ The dashboard calls the server by default, even without an `.env` file. To show 
 - Read `apps/web/AGENTS.md` before writing Next.js code: this version differs from older ones.
 - Server Components by default. Add `'use client'` only to components that need interactivity, browser APIs or Zustand. Pages and layouts stay Server Components.
 - Components never call `fetch`. They call the services in `src/lib/api/services.ts`, which call the server, or the mocks when `NEXT_PUBLIC_USE_MOCKS=true`.
-- Mock data stays in `src/lib/mocks/`, loaded only by the dynamic import in `services.ts`. The mock arena rejects models missing from `MODELS` in `data.ts`, so keep every model of `arena-view.tsx` there.
+- Mock data stays in `src/lib/mocks/`, loaded only by the dynamic import in `services.ts`. The mock arena answers for any model; `MODELS` in `data.ts` only holds the models of the demo traces.
+- The arena gets its models from `getModels`. While they load or after a failure, it offers `FALLBACK_MODELS`: never hard-code a list in a component.
 - Every view that loads data handles the `loading`, `error` and `empty` states.
 - Files under `src/lib` import each other with relative paths and the `.ts` extension, so `node --test` can run them without a build.
 - Icons are inline SVGs in `src/components/icons.tsx`. Do not install an icon package.
@@ -43,7 +44,7 @@ The dashboard calls the server by default, even without an `.env` file. To show 
 
 - Types come from the Zod schemas in `packages/shared/src/schemas/` through Zod inference. Import them from `@peek/shared`, never from a deep path, and do not redeclare them.
 - The package has no build step: consumers run its TypeScript source, so use erasable syntax only and relative imports with the `.ts` extension.
-- Model prices live only in `packages/shared/src/pricing.ts`. An unknown model costs 0.
+- Model prices live only in `packages/shared/src/pricing.ts`. An unknown model costs 0 and has `pricingKnown: false`. `FALLBACK_MODELS` is built from the same table.
 
 ## SDK rules
 
@@ -68,7 +69,8 @@ The dashboard calls the server by default, even without an `.env` file. To show 
 - Model providers live in `src/providers.ts`, called with plain `fetch`. A `ProviderError` message is shown to the user: never put a key or a provider's response body in it, and never log the original error.
 - The proxy lives in `src/routes/proxy.ts`, and `src/chat-completions.ts` reads what it forwards. It never changes the request body, the response body or the status, and records one trace per forwarded request, after the response.
 - A proxy trace or log never holds a key, a provider's error body or a raw `fetch` error. A failure to record never reaches the client.
-- `findProxyTarget` in `src/providers.ts` picks the provider from the model's prefix.
+- `findProvider` (arena) and `findProxyTarget` (proxy) in `src/providers.ts` pick the provider from the model's prefix, then from the model registry. `PEEK_PROXY_TARGET_URL`, when set, replaces the registry in the proxy.
+- The model registry in `src/model-registry.ts` asks each provider that has a key for its models and keeps them in memory for 1 hour. A provider without a key or that fails gets its `FALLBACK_MODELS`, and a failure is retried after 1 minute. It never throws and never logs the original error.
 - A simulated answer must say that it is simulated and name the missing variable.
 - Tests that reach a provider stub `fetch` and set the three provider keys themselves. Proxy tests also set or clear `PEEK_PROXY_TARGET_URL`.
 - Traces hold private prompts and there is no authentication. Keep the server on `127.0.0.1`, with the `Host` check, the single CORS origin and the JSON content type required on writes.
@@ -85,11 +87,13 @@ Base URL: `NEXT_PUBLIC_PEEK_API_URL` (default `http://localhost:4242`). Bodies a
 | `POST /api/ingest` | `IngestTracePayload` | 201 `Trace`; creates the project when it is unknown |
 | `GET /api/traces` | query: `projectId`, optional `search`, `status`, `model` | `Trace[]`, newest first; `[]` for an unknown project |
 | `GET /api/traces/:id` | | `Trace`, or 404 `NOT_FOUND` |
+| `GET /api/models` | | `ModelInfo[]`, from the model registry |
+| `POST /api/models/refresh` | `{}` | `ModelInfo[]`, asked again from the providers; 200 even when they fail |
 | `POST /api/arena/compare` | `ArenaRunRequest` | `ArenaComparisonResult`; creates the project when it is unknown |
 | `POST /api/arena/vote` | `ArenaVote` | `ArenaVote`, or 404 `NOT_FOUND` for an unknown run; voting again replaces the vote |
 | `GET /api/stats` | query: `projectId`, `range` (`7d` or `30d`) | `StatsSummary` |
 | `POST /v1/chat/completions` | OpenAI format; optional headers `Authorization: Bearer <key>` and `x-peek-project` (default `proxy-default`) | The provider's response, JSON or SSE, unchanged |
-| `GET /v1/models` | | OpenAI list of the models in `MODEL_PRICING` |
+| `GET /v1/models` | | OpenAI list of the models in the model registry |
 
 - Any non-2xx response under `/api` has an `ApiError` body: `{ "code": string, "message": string }`.
 - Under `/v1`, Peek's own errors have OpenAI's shape, because its clients read it: `{ "error": { "message", "type", "param", "code" } }`. No key is a 401 and an unreachable provider a 502. Requests that Peek refuses are not recorded.
