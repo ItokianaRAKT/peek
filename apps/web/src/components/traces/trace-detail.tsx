@@ -59,7 +59,7 @@ export function TraceDetail({ id }: { id: string }) {
         {trace.error && (
           <section className="rounded-md border border-danger/40 p-3 text-sm">
             <h3 className="font-mono text-xs text-danger">{trace.error.code}</h3>
-            <p className="mt-1 break-words">{trace.error.message}</p>
+            <p className="mt-1 break-words whitespace-pre-wrap">{trace.error.message}</p>
           </section>
         )}
         <TextBlock title="Prompt">
@@ -73,7 +73,16 @@ export function TraceDetail({ id }: { id: string }) {
           <RoleLabel>user</RoleLabel>
           {trace.userPrompt}
         </TextBlock>
-        {trace.response !== null && <TextBlock title="Response">{trace.response}</TextBlock>}
+        {trace.response ? (
+          <TextBlock title="Response">{trace.response}</TextBlock>
+        ) : (
+          !trace.error && (
+            <section className="flex flex-col gap-2">
+              <SectionTitle>Response</SectionTitle>
+              <p className="text-sm text-muted">No answer was recorded. This is expected for a streamed call.</p>
+            </section>
+          )
+        )}
 
         <section className="flex flex-col gap-2">
           <SectionTitle>Metadata</SectionTitle>
