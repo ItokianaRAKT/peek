@@ -112,7 +112,7 @@ async function findListedProvider(model: string, registry: ModelRegistry) {
 }
 
 /** The prefix decides first, so a common model never waits for the registry. */
-async function findProvider(model: string, registry: ModelRegistry) {
+export async function findProvider(model: string, registry: ModelRegistry) {
   if (model.startsWith("gemini-")) return google;
   if (/^(gpt-|o\d)/.test(model)) return openai;
   if (model.startsWith("llama-") || model.startsWith("openai/gpt-oss-")) return groq;
@@ -161,8 +161,7 @@ async function simulate({ name, envKey }: Provider, { model, systemPrompt, promp
 }
 
 /** Asks the model's provider, or simulates an answer when its key is missing. Only throws `ProviderError`. */
-export async function askModel(prompt: Prompt, registry: ModelRegistry): Promise<Answer> {
-  const provider = await findProvider(prompt.model, registry);
+export async function askModel(prompt: Prompt, provider: Provider | undefined): Promise<Answer> {
   if (!provider) throw new ProviderError(`No known provider for the model "${prompt.model}".`);
   const { name, envKey } = provider;
   const key = process.env[envKey];

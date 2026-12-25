@@ -136,6 +136,18 @@ test("a model without a known prefix goes to the provider that lists it, and an 
   assert.deepEqual(direct.map(({ url }) => url), Array(2).fill("https://api.openai.com/v1/chat/completions"));
 });
 
+test("loading the list of models does not count as the model's latency", async () => {
+  stubModelLists({}, () => chat("Hi"));
+  const lists = globalThis.fetch;
+  mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/models")) await new Promise((resolve) => setTimeout(resolve, 300));
+    return lists(url, init);
+  });
+  const { results } = await setup().compare(["qwen/qwen-9", "gpt-4o"]);
+  assert.equal(results[0].response, "Hi");
+  assert.ok(results[0].latencyMs < 200);
+});
+
 test("a failing model gets a readable error without secrets, and the other still answers", async () => {
   const failures: [() => Response | Promise<Response>, RegExp][] = [
     [() => new Response(`Incorrect API key: ${SECRET}`, { status: 401 }), /refused the API key.*OPENAI_API_KEY/],

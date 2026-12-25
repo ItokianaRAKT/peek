@@ -14,7 +14,7 @@ import type { Db } from "../db/client.ts";
 import { arenaRuns, arenaVotes, projects } from "../db/schema.ts";
 import { ApiHttpError } from "../errors.ts";
 import type { ModelRegistry } from "../model-registry.ts";
-import { askModel, ProviderError } from "../providers.ts";
+import { askModel, findProvider, ProviderError } from "../providers.ts";
 import { parseBody } from "../validation.ts";
 
 function isJson(text: string) {
@@ -31,10 +31,12 @@ async function runModel(
   { systemPrompt, prompt }: ArenaRunRequest,
   registry: ModelRegistry,
 ): Promise<ArenaModelResult> {
+  // Before the clock starts: loading the list of models is not the model's latency.
+  const provider = await findProvider(modelId, registry);
   const start = performance.now();
   const latencyMs = () => Math.round(performance.now() - start);
   try {
-    const { text, promptTokens, completionTokens } = await askModel({ model: modelId, systemPrompt, prompt }, registry);
+    const { text, promptTokens, completionTokens } = await askModel({ model: modelId, systemPrompt, prompt }, provider);
     return {
       modelId,
       response: text,
