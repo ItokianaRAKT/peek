@@ -15,6 +15,8 @@ Local observability and benchmarking platform for AI models. pnpm monorepo.
 
 Run from the repository root: `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
 
+`pnpm dev` runs the dashboard (port 3000) and the server (port 4242) together. Ctrl+C stops both. Dashboard only: `pnpm --filter web dev`.
+
 Server only: `pnpm --filter @peek/server dev` (or `start`, `test`, `db:generate`). It creates, migrates and seeds `apps/server/data/peek.db` at startup. Delete `apps/server/data/` to start over.
 
 For real arena answers, copy `apps/server/.env.example` to `apps/server/.env`, fill in the provider keys and restart the server. A model whose key is missing gets a simulated answer.
@@ -70,7 +72,7 @@ Base URL: `NEXT_PUBLIC_PEEK_API_URL` (default `http://localhost:4242`). Bodies a
 - An invalid body or query is a 400 `VALIDATION_ERROR` whose message names the fields. Empty query values count as absent.
 - In an arena run, a failing model has `response: null` and a readable `error`, and the status stays 200. Arena runs are not recorded as traces.
 - The browser calls the server cross-origin, so the server must send CORS headers for the dashboard origin (`http://localhost:3000` in development).
-- Days are UTC calendar days. `StatsSummary.activity` always covers the last 7 days, whatever the range.
+- Days are UTC calendar days. `StatsSummary.activity` always covers the last 7 days, whatever the range. Traces dated after today are left out of the stats.
 
 ## Git
 
