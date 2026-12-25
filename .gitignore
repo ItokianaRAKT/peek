@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment files
+.env*
+!.env.example
+
+# logs
+*.log
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.pem
+.idea/
+.vscode/
+
+# local databases
+*.db
+*.sqlite
