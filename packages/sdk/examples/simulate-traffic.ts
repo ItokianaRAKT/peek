@@ -106,7 +106,7 @@ function liveCalls({ withPeek }: ReturnType<typeof createPeekClient>): Promise<u
     ),
     withPeek(
       {
-        model: "gemini-3.8-flash",
+        model: "gemini-4-hydrogen",
         provider: "google",
         userPrompt: "A train leaves at 14:52 and arrives at 17:08. How long is the trip?",
         metadata: { ...simulated, feature: "assistant", environment: "staging", thinking: true },
