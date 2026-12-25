@@ -1,15 +1,21 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { usePeekStore } from "@/lib/store";
 
 export function ProjectSelector() {
   const projects = usePeekStore((state) => state.projects);
   const projectId = usePeekStore((state) => state.projectId);
   const selectProject = usePeekStore((state) => state.selectProject);
+  const loadProjects = usePeekStore((state) => state.loadProjects);
   const pathname = usePathname();
   const router = useRouter();
   const items = projects.status === "success" ? projects.items : [];
+
+  useEffect(() => {
+    void loadProjects();
+  }, [loadProjects]);
 
   return (
     <select

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { ProjectGate } from "@/components/project-gate";
 import { Sidebar } from "@/components/sidebar";
 import "./globals.css";
 
@@ -27,9 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="flex h-dvh flex-col bg-background text-foreground md:flex-row">
         <Sidebar />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <ProjectGate>{children}</ProjectGate>
-        </main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">{children}</main>
       </body>
     </html>
   );
