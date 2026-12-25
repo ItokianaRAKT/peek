@@ -17,6 +17,8 @@ Run from the repository root: `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm li
 
 Server only: `pnpm --filter @peek/server dev` (or `start`, `test`, `db:generate`). It creates, migrates and seeds `apps/server/data/peek.db` at startup. Delete `apps/server/data/` to start over.
 
+For real arena answers, copy `apps/server/.env.example` to `apps/server/.env`, fill in the provider keys and restart the server. A model whose key is missing gets a simulated answer.
+
 To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and set `NEXT_PUBLIC_USE_MOCKS=false`. `NEXT_PUBLIC_*` values are inlined at build time: restart or rebuild after changing them.
 
 ## Frontend rules
@@ -43,6 +45,9 @@ To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and
 - Dates are stored as ISO 8601 UTC text with milliseconds (`toISOString()`), so they sort as text.
 - Routes live in `src/routes/`. Read input with `parseBody` and `parseQuery` from `src/validation.ts`.
 - To return an error, throw `ApiHttpError(status, code, message)`. Any other exception is logged and becomes a 500 `INTERNAL_ERROR`.
+- Model providers live in `src/providers.ts`, called with plain `fetch`. A `ProviderError` message is shown to the user: never put a key or a provider's response body in it, and never log the original error.
+- A simulated answer must say that it is simulated and name the missing variable.
+- Tests that reach a provider stub `fetch` and set the three provider keys themselves.
 - Traces hold private prompts and there is no authentication. Keep the server on `127.0.0.1`, with the `Host` check, the single CORS origin and the JSON content type required on writes.
 
 ## API contracts
@@ -57,12 +62,13 @@ Base URL: `NEXT_PUBLIC_PEEK_API_URL` (default `http://localhost:4242`). Bodies a
 | `POST /api/ingest` | `IngestTracePayload` | 201 `Trace`; creates the project when it is unknown |
 | `GET /api/traces` | query: `projectId`, optional `search`, `status`, `model` | `Trace[]`, newest first; `[]` for an unknown project |
 | `GET /api/traces/:id` | | `Trace`, or 404 `NOT_FOUND` |
-| `POST /api/arena/compare` | `ArenaRunRequest` | `ArenaComparisonResult` |
-| `POST /api/arena/vote` | `ArenaVote` | `ArenaVote` |
+| `POST /api/arena/compare` | `ArenaRunRequest` | `ArenaComparisonResult`; creates the project when it is unknown |
+| `POST /api/arena/vote` | `ArenaVote` | `ArenaVote`, or 404 `NOT_FOUND` for an unknown run; voting again replaces the vote |
 | `GET /api/stats` | query: `projectId`, `range` (`7d` or `30d`) | `StatsSummary` |
 
 - Any non-2xx response has an `ApiError` body: `{ "code": string, "message": string }`.
 - An invalid body or query is a 400 `VALIDATION_ERROR` whose message names the fields. Empty query values count as absent.
+- In an arena run, a failing model has `response: null` and a readable `error`, and the status stays 200. Arena runs are not recorded as traces.
 - The browser calls the server cross-origin, so the server must send CORS headers for the dashboard origin (`http://localhost:3000` in development).
 - Days are UTC calendar days. `StatsSummary.activity` always covers the last 7 days, whatever the range.
 
