@@ -52,7 +52,7 @@ export function CustomModel({
           }}
           className="flex w-full flex-wrap items-center gap-2"
         >
-          <label htmlFor={inputId} className="text-sm text-muted">
+          <label htmlFor={inputId} className="w-full text-sm text-muted">
             {label} ID
           </label>
           <input
