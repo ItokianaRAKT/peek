@@ -1,11 +1,12 @@
 import { setImmediate } from "node:timers";
-import { ingestTracePayloadSchema, MODEL_PRICING, type ApiError } from "@peek/shared";
+import { ingestTracePayloadSchema, type ApiError } from "@peek/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { readCompletion, readMessages } from "../chat-completions.ts";
 import type { Db } from "../db/client.ts";
 import { insertTrace } from "../db/traces.ts";
 import { ApiHttpError } from "../errors.ts";
+import type { ModelRegistry } from "../model-registry.ts";
 import { countTokens, findProxyTarget, httpError } from "../providers.ts";
 import { parseBody } from "../validation.ts";
 
@@ -21,23 +22,23 @@ const CLIENT_CLOSED: ApiError = {
   message: "The client closed the connection before the end of the answer.",
 };
 
-export function proxyRoutes(db: Db) {
+export function proxyRoutes(db: Db, registry: ModelRegistry) {
   const routes = new Hono();
 
-  routes.get("/models", (c) =>
-    c.json({
+  routes.get("/models", async (c) => {
+    const models = await registry.list();
+    return c.json({
       object: "list",
-      data: Object.keys(MODEL_PRICING)
-        // `created` is required by the format, and Peek does not know it.
-        .map((id) => ({ id, object: "model", created: 0, owned_by: findProxyTarget(id).name.toLowerCase() })),
-    }),
-  );
+      // `created` is required by the format, and Peek does not know it.
+      data: models.map(({ id, provider }) => ({ id, object: "model", created: 0, owned_by: provider })),
+    });
+  });
 
   routes.post("/chat/completions", async (c) => {
     // First, so the provider gets the exact bytes: parseBody then reads this copy.
     const requestBody = await c.req.arrayBuffer();
     const { model, messages, stream } = await parseBody(c, requestSchema);
-    const target = findProxyTarget(model);
+    const target = await findProxyTarget(model, registry);
     const clientKey = c.req.header("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
     const key = clientKey ?? process.env[target.envKey];
     if (!key) {

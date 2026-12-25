@@ -5,7 +5,7 @@ import { calculateCost, MODEL_PRICING } from "@peek/shared";
 import { createApp } from "../app.ts";
 import { createDb } from "../db/client.ts";
 import { projects, traces } from "../db/schema.ts";
-import { jsonPost } from "../test-utils.ts";
+import { jsonPost, stubModelLists } from "../test-utils.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const GROQ = "https://api.groq.com/openai/v1/chat/completions";
@@ -99,9 +99,10 @@ test("the model picks the provider and its key", async () => {
     ["mixtral-8x7b", "", GROQ, "env-groq", "groq"],
     ["openai/gpt-oss-120b", "", GROQ, "env-groq", "groq"],
     ["gpt-4o", "", OPENAI, "env-openai", "openai"],
-    ["anything", "", OPENAI, "env-openai", "openai"],
+    ["o3", "", OPENAI, "env-openai", "openai"],
     ["gpt-4o", "https://api.openai.com/v1/", OPENAI, "env-openai", "openai"],
     ["gemini-3.8-flash", custom, GEMINI, "env-gemini", "google"],
+    ["qwen/qwen-9", custom, "https://openrouter.ai/api/v1/chat/completions", "env-openai", "openrouter.ai"],
     ["openai/gpt-oss-120b", custom, "https://openrouter.ai/api/v1/chat/completions", "env-openai", "openrouter.ai"],
   ];
   for (const [index, [model, target, url, key, provider]] of cases.entries()) {
@@ -112,6 +113,25 @@ test("the model picks the provider and its key", async () => {
     const trace = (await recorded()).at(-1)!;
     assert.deepEqual([trace.model, trace.provider], [model, provider]);
   }
+});
+
+test("a model without a known prefix goes to the provider that lists it, else to OpenAI", async () => {
+  const { send, recorded } = setup();
+  const calls = stubModelLists({}, () => chat());
+  const cases = [
+    ["gemma-9", GEMINI, "env-gemini", "google"],
+    ["qwen/qwen-9", GROQ, "env-groq", "groq"],
+    ["anything", OPENAI, "env-openai", "openai"],
+  ];
+  for (const [model, url, key, provider] of cases) {
+    await (await send({ model })).text();
+    const call = calls.at(-1)!;
+    assert.deepEqual([call.url, call.headers.get("authorization")], [url, `Bearer ${key}`]);
+    const trace = (await recorded()).at(-1)!;
+    assert.deepEqual([trace.model, trace.provider, trace.costUsd], [model, provider, 0]);
+  }
+  // The three lists are loaded once.
+  assert.equal(calls.length, 6);
 });
 
 test("the client's key wins, and only useful headers are forwarded", async () => {
@@ -401,7 +421,17 @@ test("invalid requests are refused in OpenAI's format, without a trace", async (
   assert.equal(evil.headers.get("access-control-allow-origin"), null);
 });
 
-test("lists the priced models in OpenAI's format, without a key", async () => {
+test("lists the models of the providers in OpenAI's format", async () => {
+  stubModelLists();
+  const { data } = await (await setup().app.request("/v1/models")).json();
+  assert.deepEqual(data, [
+    { id: "gemma-9", object: "model", created: 0, owned_by: "google" },
+    { id: "qwen/qwen-9", object: "model", created: 0, owned_by: "groq" },
+    { id: "gpt-99", object: "model", created: 0, owned_by: "openai" },
+  ]);
+});
+
+test("without a key, lists the priced models", async () => {
   const { app } = setup();
   for (const key of ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"]) delete process.env[key];
   const { object, data } = await (await app.request("/v1/models")).json();

@@ -1,5 +1,7 @@
+import type { ModelInfo } from "@peek/shared";
 import { z } from "zod";
 import { ApiHttpError } from "./errors.ts";
+import type { ModelRegistry } from "./model-registry.ts";
 
 // Below the 120 s after which the dashboard gives up on a comparison.
 const TIMEOUT_MS = 60_000;
@@ -71,7 +73,7 @@ const geminiSchema = z.object({
   }),
 });
 
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta";
+export const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 const google: Provider = {
   name: "Google",
@@ -102,20 +104,31 @@ const google: Provider = {
 
 const openai = chatProvider("OpenAI", "OPENAI_API_KEY", "https://api.openai.com/v1");
 const groq = chatProvider("Groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1");
+export const PROVIDERS: Record<ModelInfo["provider"], Provider> = { google, groq, openai };
 
-function findProvider(model: string) {
+async function findListedProvider(model: string, registry: ModelRegistry) {
+  const listed = (await registry.list()).find(({ id }) => id === model);
+  return listed && PROVIDERS[listed.provider];
+}
+
+/** The prefix decides first, so a common model never waits for the registry. */
+export async function findProvider(model: string, registry: ModelRegistry) {
   if (model.startsWith("gemini-")) return google;
-  if (model.startsWith("gpt-")) return openai;
+  if (/^(gpt-|o\d)/.test(model)) return openai;
   if (model.startsWith("llama-") || model.startsWith("openai/gpt-oss-")) return groq;
+  return findListedProvider(model, registry);
 }
 
 /** Where the proxy sends a model. Throws when `PEEK_PROXY_TARGET_URL` is not a web address. */
-export function findProxyTarget(model: string): ChatTarget {
+export async function findProxyTarget(model: string, registry: ModelRegistry): Promise<ChatTarget> {
   if (model.startsWith("gemini-")) return google;
   if (model.startsWith("llama-") || model.startsWith("mixtral-")) return groq;
   const url = process.env.PEEK_PROXY_TARGET_URL?.trim().replace(/\/+$/, "");
   // Without a custom target, gpt-oss goes to Groq: OpenAI's own API does not serve it.
-  if (!url) return model.startsWith("openai/gpt-oss-") ? groq : openai;
+  if (!url) {
+    if (model.startsWith("openai/gpt-oss-")) return groq;
+    return /^(gpt-|o\d)/.test(model) ? openai : ((await findListedProvider(model, registry)) ?? openai);
+  }
   if (url === openai.url) return openai;
   if (!/^https?:/i.test(url) || !URL.canParse(url)) {
     throw new ApiHttpError(500, "INVALID_CONFIGURATION", "PEEK_PROXY_TARGET_URL is not a valid http(s) URL.");
@@ -148,8 +161,7 @@ async function simulate({ name, envKey }: Provider, { model, systemPrompt, promp
 }
 
 /** Asks the model's provider, or simulates an answer when its key is missing. Only throws `ProviderError`. */
-export async function askModel(prompt: Prompt): Promise<Answer> {
-  const provider = findProvider(prompt.model);
+export async function askModel(prompt: Prompt, provider: Provider | undefined): Promise<Answer> {
   if (!provider) throw new ProviderError(`No known provider for the model "${prompt.model}".`);
   const { name, envKey } = provider;
   const key = process.env[envKey];

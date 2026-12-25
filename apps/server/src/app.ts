@@ -4,7 +4,9 @@ import { cors } from "hono/cors";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Db } from "./db/client.ts";
 import { ApiHttpError } from "./errors.ts";
+import { createModelRegistry } from "./model-registry.ts";
 import { arenaRoutes } from "./routes/arena.ts";
+import { modelRoutes } from "./routes/models.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { proxyRoutes } from "./routes/proxy.ts";
 import { statsRoutes } from "./routes/stats.ts";
@@ -19,6 +21,7 @@ function errorResponse(c: Context, status: ContentfulStatusCode, code: string, m
 
 export function createApp(db: Db) {
   const app = new Hono();
+  const registry = createModelRegistry();
 
   // Stops DNS rebinding: a website whose domain resolves to 127.0.0.1 still sends its own Host.
   app.use(async (c, next) => {
@@ -45,9 +48,10 @@ export function createApp(db: Db) {
   app.get("/api/health", (c) => c.json<Health>({ status: "ok" }));
   app.route("/api", projectRoutes(db));
   app.route("/api", traceRoutes(db));
-  app.route("/api", arenaRoutes(db));
+  app.route("/api", modelRoutes(registry));
+  app.route("/api", arenaRoutes(db, registry));
   app.route("/api", statsRoutes(db));
-  app.route("/v1", proxyRoutes(db));
+  app.route("/v1", proxyRoutes(db, registry));
 
   app.notFound((c) => errorResponse(c, 404, "NOT_FOUND", "This route does not exist."));
 

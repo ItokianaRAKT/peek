@@ -4,7 +4,7 @@ import { arenaComparisonResultSchema, calculateCost, type ArenaRunRequest } from
 import { createApp } from "../app.ts";
 import { createDb } from "../db/client.ts";
 import { arenaRuns, arenaVotes, projects, traces } from "../db/schema.ts";
-import { assertError, jsonPost } from "../test-utils.ts";
+import { assertError, jsonPost, stubModelLists } from "../test-utils.ts";
 
 const KEYS = ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"];
 const SECRET = "test-secret";
@@ -110,6 +110,42 @@ test("gpt-* goes to OpenAI and openai/gpt-oss-* to Groq", async () => {
     ["https://api.openai.com/v1/chat/completions", { model: "gpt-4o-mini", messages: [{ role: "user", content: "Hello" }] }],
     ["https://api.groq.com/openai/v1/chat/completions", { model: "openai/gpt-oss-20b", messages: [{ role: "user", content: "Hello" }] }],
   ]);
+});
+
+test("a model without a known prefix goes to the provider that lists it, and an o* model to OpenAI", async () => {
+  const calls = stubModelLists({}, (url) =>
+    url.includes("googleapis")
+      ? Response.json({
+          candidates: [{ content: { parts: [{ text: "Hi" }] } }],
+          usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 },
+        })
+      : chat("Hi"),
+  );
+  const { compare } = setup();
+  const { results } = await compare(["gemma-9", "qwen/qwen-9"]);
+  assert.deepEqual(results.map(({ response, costUsd }) => [response, costUsd]), [["Hi", 0], ["Hi", 0]]);
+  // One load of the three lists for both models.
+  assert.equal(calls.length, 5);
+  assert.deepEqual(calls.slice(3).map(({ url }) => url).sort(), [
+    "https://api.groq.com/openai/v1/chat/completions",
+    "https://generativelanguage.googleapis.com/v1beta/models/gemma-9:generateContent",
+  ]);
+
+  const direct = stubFetch(() => chat("Hi"));
+  await setup().compare(["o3", "o4-mini"]);
+  assert.deepEqual(direct.map(({ url }) => url), Array(2).fill("https://api.openai.com/v1/chat/completions"));
+});
+
+test("loading the list of models does not count as the model's latency", async () => {
+  stubModelLists({}, () => chat("Hi"));
+  const lists = globalThis.fetch;
+  mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/models")) await new Promise((resolve) => setTimeout(resolve, 300));
+    return lists(url, init);
+  });
+  const { results } = await setup().compare(["qwen/qwen-9", "gpt-4o"]);
+  assert.equal(results[0].response, "Hi");
+  assert.ok(results[0].latencyMs < 200);
 });
 
 test("a failing model gets a readable error without secrets, and the other still answers", async () => {
