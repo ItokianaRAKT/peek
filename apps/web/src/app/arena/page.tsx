@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/states";
+import { ArenaView } from "@/components/arena/arena-view";
 
 export const metadata: Metadata = { title: "Arena" };
 
 export default function ArenaPage() {
-  return <EmptyState title="Arena" description="This view is coming in its own feature branch." />;
+  return <ArenaView />;
 }
