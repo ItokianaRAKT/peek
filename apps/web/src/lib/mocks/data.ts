@@ -14,6 +14,8 @@ export const MODELS: MockModel[] = [
   { id: "gemini-3.8-flash", provider: "google", baseLatencyMs: 380, msPerToken: 4.5 },
   { id: "openai/gpt-oss-120b", provider: "groq", baseLatencyMs: 210, msPerToken: 3.4 },
   { id: "gpt-4o-mini", provider: "openai", baseLatencyMs: 520, msPerToken: 9 },
+  { id: "gemini-3.5-flash-lite", provider: "google", baseLatencyMs: 300, msPerToken: 3 },
+  { id: "gemini-4-hydrogen", provider: "google", baseLatencyMs: 640, msPerToken: 6 },
 ];
 
 const ERRORS: ApiError[] = [
