@@ -8,7 +8,7 @@ import type { ArenaComparisonResult, ArenaRunRequest } from "@peek/shared";
 import { useActiveProject, usePeekStore } from "@/lib/store";
 import { ResultCard } from "./result-card";
 
-const DEFAULT_MODELS: ArenaRunRequest["models"] = ["gemini-2.5-flash", "llama-3.3-70b"];
+const DEFAULT_MODELS: ArenaRunRequest["models"] = ["gemini-3.8-flash", "openai/gpt-oss-120b"];
 const FIELD_CLASS =
   "field-sizing-content resize-none rounded-md bg-transparent px-2 py-1 font-mono text-[13px] leading-relaxed placeholder:text-muted";
 
