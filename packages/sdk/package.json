@@ -9,6 +9,9 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": {
+    "peek": "./dist/cli.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
