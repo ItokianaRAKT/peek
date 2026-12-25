@@ -2,12 +2,11 @@ type ModelPrice = { input: number; output: number };
 
 /** USD per million tokens, checked on the providers' official pages on 2026-12-25. */
 export const MODEL_PRICING: Readonly<Record<string, ModelPrice>> = {
-  "gemini-2.5-flash": { input: 0.3, output: 2.5 },
-  "gemini-2.5-pro": { input: 1.25, output: 10 },
   "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
   // shortcut: price valid until 2026-12-31, set to 1.50/7.50 on 2027-01-01.
   "gemini-3.8-flash": { input: 0.75, output: 3.75 },
+  "gemini-4-hydrogen": { input: 1.5, output: 7.5 },
   "openai/gpt-oss-120b": { input: 0.33, output: 0.71 },
   "openai/gpt-oss-20b": { input: 0.17, output: 0.36 },
   "gpt-4o": { input: 2.5, output: 10 },
