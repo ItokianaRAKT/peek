@@ -29,7 +29,7 @@ test("keeps the chat models of each provider", async () => {
         { name: "models/unknown" },
       ],
     }),
-    groq: ["qwen/qwen-9", "whisper-large-v3", "playai-tts", "canopylabs/orpheus-v1-english", { id: "old", active: false }],
+    groq: ["qwen/qwen-9", "whisper-large-v3", "playai-tts", "canopylabs/orpheus-v1-english", "allam-9", { id: "old", active: false }],
     openai: [
       "gpt-4o-2024-08-06", "gpt-99", "o3", "o4-mini", "omni-moderation-latest", "text-embedding-3-small", "dall-e-3",
       "gpt-image-1", "gpt-audio", "gpt-realtime", "gpt-4o-transcribe", "gpt-4o-mini-tts", "gpt-3.5-turbo-instruct",
@@ -39,6 +39,7 @@ test("keeps the chat models of each provider", async () => {
   assert.deepEqual(await createModelRegistry().list(), [
     { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "google", pricingKnown: true },
     { id: "gemma-9", name: "gemma-9", provider: "google", pricingKnown: false },
+    { id: "allam-9", name: "allam-9", provider: "groq", pricingKnown: false },
     { id: "qwen/qwen-9", name: "qwen/qwen-9", provider: "groq", pricingKnown: false },
     { id: "gpt-4o-2024-08-06", name: "gpt-4o-2024-08-06", provider: "openai", pricingKnown: true },
     { id: "gpt-99", name: "gpt-99", provider: "openai", pricingKnown: false },
