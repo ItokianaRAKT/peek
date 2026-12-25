@@ -24,12 +24,14 @@ export function RecentErrors({ errors }: { errors: StatsSummary["recentErrors"] 
         <tbody>
           {errors.map(({ traceId, model, error, occurredAt }) => (
             <tr key={traceId} className="border-b border-border last:border-b-0">
-              <td className="px-3 py-3 whitespace-nowrap">
+              <td title={error.code} className="max-w-48 truncate px-3 py-3">
                 <span aria-hidden className="mr-2 inline-block size-2 rounded-full bg-danger" />
                 {error.code}
               </td>
-              <td className="px-3 py-3 whitespace-nowrap">{model}</td>
-              <td className="min-w-60 px-3 py-3 break-words">{error.message}</td>
+              <td title={model} className="max-w-48 truncate px-3 py-3">{model}</td>
+              <td className="min-w-60 px-3 py-3">
+                <p className="line-clamp-3 wrap-anywhere">{error.message}</p>
+              </td>
               <td className="px-3 py-3 whitespace-nowrap tabular-nums">
                 <time dateTime={occurredAt}>{formatDateTime(occurredAt)}</time>
               </td>
