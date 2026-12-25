@@ -9,7 +9,7 @@ Local observability and benchmarking platform for AI models. pnpm monorepo.
 | `apps/web` | Dashboard: Next.js App Router (`src/`), TypeScript strict, Tailwind CSS, Zustand, Zod |
 | `apps/server` | `@peek/server`: local API on port 4242, Hono, SQLite (`better-sqlite3`), Drizzle ORM |
 | `packages/shared` | `@peek/shared`: Zod schemas, inferred types and model pricing, used by the web app and the server |
-| `packages/sdk` | Reserved for the TypeScript SDK |
+| `packages/sdk` | `@peek/sdk`: TypeScript client that records AI calls (`withPeek`, `logTrace`) and sends them to the server |
 
 ## Commands
 
@@ -38,6 +38,14 @@ To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and
 - Types come from the Zod schemas in `packages/shared/src/schemas/` through Zod inference. Import them from `@peek/shared`, never from a deep path, and do not redeclare them.
 - The package has no build step: consumers run its TypeScript source, so use erasable syntax only and relative imports with the `.ts` extension.
 - Model prices live only in `packages/shared/src/pricing.ts`. An unknown model costs 0.
+
+## SDK rules
+
+- Nothing may reach the host application: no throw, no unhandled rejection, no awaited request. Anything that can fail runs inside `inBackground` in `src/index.ts`.
+- Import from `@peek/shared` with `import type` only. The built JavaScript must have no runtime dependency.
+- `pnpm --filter @peek/sdk build` compiles to `dist/`, which is what consumers import. Tests and typecheck run on the source, without a build.
+- Result shapes and error codes live in `src/extract.ts`. Check field names in the provider's types, and never read a property of a stream: it can consume it.
+- With `debug: true`, print the reason only, never a prompt, an answer or an error thrown by `extract`.
 
 ## Server rules
 
