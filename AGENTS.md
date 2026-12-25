@@ -88,7 +88,7 @@ Base URL: `NEXT_PUBLIC_PEEK_API_URL` (default `http://localhost:4242`). Bodies a
 | `POST /api/arena/vote` | `ArenaVote` | `ArenaVote`, or 404 `NOT_FOUND` for an unknown run; voting again replaces the vote |
 | `GET /api/stats` | query: `projectId`, `range` (`7d` or `30d`) | `StatsSummary` |
 | `POST /v1/chat/completions` | OpenAI format; optional headers `Authorization: Bearer <key>` and `x-peek-project` (default `proxy-default`) | The provider's response, JSON or SSE, unchanged |
-| `GET /v1/models` | | OpenAI list of the models in `MODEL_PRICING`, without the arena's aliases |
+| `GET /v1/models` | | OpenAI list of the models in `MODEL_PRICING` |
 
 - Any non-2xx response under `/api` has an `ApiError` body: `{ "code": string, "message": string }`.
 - Under `/v1`, Peek's own errors have OpenAI's shape, because its clients read it: `{ "error": { "message", "type", "param", "code" } }`. No key is a 401 and an unreachable provider a 502. Requests that Peek refuses are not recorded.

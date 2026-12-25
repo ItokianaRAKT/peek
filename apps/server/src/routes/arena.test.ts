@@ -58,19 +58,19 @@ test("calls Google and Groq in their own format, and stores the run", async () =
         })
       : chat("Hi"),
   );
-  const { runId, results } = await compare(["gemini-2.5-flash", "llama-3.3-70b"], "Be brief.");
+  const { runId, results } = await compare(["gemini-2.5-flash", "openai/gpt-oss-120b"], "Be brief.");
 
-  const [gemini, llama] = calls;
+  const [gemini, groq] = calls;
   assert.equal(gemini.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
   assert.equal(gemini.headers.get("x-goog-api-key"), SECRET);
   assert.deepEqual(gemini.body, {
     contents: [{ role: "user", parts: [{ text: "Hello" }] }],
     systemInstruction: { parts: [{ text: "Be brief." }] },
   });
-  assert.equal(llama.url, "https://api.groq.com/openai/v1/chat/completions");
-  assert.equal(llama.headers.get("authorization"), `Bearer ${SECRET}`);
-  assert.deepEqual(llama.body, {
-    model: "llama-3.3-70b-versatile",
+  assert.equal(groq.url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(groq.headers.get("authorization"), `Bearer ${SECRET}`);
+  assert.deepEqual(groq.body, {
+    model: "openai/gpt-oss-120b",
     messages: [{ role: "system", content: "Be brief." }, { role: "user", content: "Hello" }],
   });
 
@@ -87,11 +87,11 @@ test("calls Google and Groq in their own format, and stores the run", async () =
       validJson: true,
     },
     {
-      modelId: "llama-3.3-70b",
+      modelId: "openai/gpt-oss-120b",
       response: "Hi",
       error: null,
       latencyMs: results[1].latencyMs,
-      costUsd: calculateCost("llama-3.3-70b", 100, 20),
+      costUsd: calculateCost("openai/gpt-oss-120b", 100, 20),
       promptTokens: 100,
       completionTokens: 20,
       validJson: false,
@@ -126,7 +126,7 @@ test("a failing model gets a readable error without secrets, and the other still
   const { compare } = setup();
   for (const [fail, expected] of failures) {
     stubFetch((url) => (url.includes("openai.com") ? fail() : chat("Hi")));
-    const { results } = await compare(["gpt-4o-mini", "llama-3.3-70b"]);
+    const { results } = await compare(["gpt-4o-mini", "openai/gpt-oss-120b"]);
     assert.equal(results[0].response, null);
     assert.match(results[0].error ?? "", expected);
     assert.ok(!JSON.stringify(results).includes(SECRET));
@@ -147,7 +147,7 @@ test("a blocked Gemini prompt is an error that gives the reason", async () => {
 test("without a key the answer is simulated and says so; an unknown provider is an error", async () => {
   process.env.GROQ_API_KEY = "";
   const timer = mock.method(globalThis, "setTimeout", (run: () => void) => setImmediate(run));
-  const { results } = await setup().compare(["llama-3.3-70b", "mystery-1"]);
+  const { results } = await setup().compare(["openai/gpt-oss-120b", "mystery-1"]);
   assert.match(results[0].response ?? "", /^\[Simulated answer\].*GROQ_API_KEY/);
   assert.ok(results[0].promptTokens > 0 && results[0].completionTokens > 0 && results[0].costUsd > 0);
   assert.ok(Number(timer.mock.calls[0].arguments[1]) > 200);
