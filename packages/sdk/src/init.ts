@@ -24,7 +24,7 @@ export class InitError extends Error {}
 // shortcut: no shell, so npm, pnpm and yarn do not start on Windows (.cmd files). Revisit if Windows is supported.
 const runCommand: RunCommand = ({ program, args, cwd }) => {
   const { error, status } = spawnSync(program, args, { cwd, stdio: "inherit" });
-  if (error) throw error;
+  if (error) throw "code" in error && error.code === "ENOENT" ? new Error(`${program} is not installed`) : error;
   if (status !== 0) throw new Error(`exit code ${status}`);
 };
 
