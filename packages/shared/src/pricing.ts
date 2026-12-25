@@ -19,13 +19,16 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPrice>> = {
   "gpt-6.3-astra": { input: 8, output: 40 },
 };
 
-/**
- * Cost in USD. Dated snapshots (`gpt-4o-mini-2024-07-18`) use their base model's price.
- * Returns 0 for an unknown model, because `Trace.costUsd` must be a number.
- */
-export function calculateCost(model: string, promptTokens: number, completionTokens: number): number {
+/** Dated snapshots (`gpt-4o-mini-2024-07-18`) use their base model's price. */
+function findPrice(model: string): ModelPrice | undefined {
   const name = model.replace(/-\d{4}-\d{2}-\d{2}$/, "");
-  if (!Object.hasOwn(MODEL_PRICING, name)) return 0;
-  const { input, output } = MODEL_PRICING[name];
+  return Object.hasOwn(MODEL_PRICING, name) ? MODEL_PRICING[name] : undefined;
+}
+
+export const isPricingKnown = (model: string) => findPrice(model) !== undefined;
+
+/** Cost in USD. Returns 0 for an unknown model, because `Trace.costUsd` must be a number. */
+export function calculateCost(model: string, promptTokens: number, completionTokens: number): number {
+  const { input, output } = findPrice(model) ?? { input: 0, output: 0 };
   return (promptTokens * input + completionTokens * output) / 1_000_000;
 }
