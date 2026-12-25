@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
-import { arenaComparisonResultSchema, projectSchema, statsSummarySchema, traceSchema } from "@peek/shared";
-import { getProjects, getStats, getTraceById, getTraces, runArenaComparison } from "./handlers.ts";
+import {
+  arenaComparisonResultSchema,
+  FALLBACK_MODELS,
+  modelInfoSchema,
+  projectSchema,
+  statsSummarySchema,
+  traceSchema,
+} from "@peek/shared";
+import { getModels, getProjects, getStats, getTraceById, getTraces, runArenaComparison } from "./handlers.ts";
 import { SCENARIOS } from "./scenarios.ts";
 
 const projectId = "support-copilot";
@@ -47,12 +54,17 @@ test("arena replays a known prompt and checks JSON for real", async () => {
   assert.deepEqual(results.map((result) => result.validJson), [true, false]);
 });
 
-test("the mock arena knows every model the page offers", async () => {
-  const { results } = await runArenaComparison({
-    projectId,
-    systemPrompt: null,
-    prompt: "Hello",
-    models: ["gemini-3.5-flash-lite", "gemini-4-hydrogen"],
-  });
-  assert.ok(results.every(({ costUsd, error }) => costUsd > 0 && error === null));
+test("the mock arena answers for every listed model and any custom one", async () => {
+  const models = z.array(modelInfoSchema).parse(await getModels());
+  assert.deepEqual(models, FALLBACK_MODELS);
+  const runs = await Promise.all(
+    models.map(({ id }) =>
+      runArenaComparison({ projectId, systemPrompt: null, prompt: "Hello", models: [id, "my/custom-model"] }),
+    ),
+  );
+  for (const { results } of runs) {
+    const [listed, custom] = arenaComparisonResultSchema.shape.results.parse(results);
+    assert.ok(listed.costUsd > 0 && listed.error === null);
+    assert.ok(custom.costUsd === 0 && custom.latencyMs > 0 && custom.response?.includes("my/custom-model"));
+  }
 });
