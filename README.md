@@ -57,9 +57,52 @@ Google states that it uses free-tier content to improve its products. Do not sen
 `@peek/sdk` is a package of this workspace. It is not published on npm.
 
 - From a package of this repository, add `"@peek/sdk": "workspace:*"` to its dependencies and run `pnpm install`.
-- From another project on the same machine, run `pnpm add link:/path/to/peek/packages/sdk`. To typecheck that project, set `allowImportingTsExtensions` (without emit) or `rewriteRelativeImportExtensions` in its `tsconfig.json`, because the SDK's types come from TypeScript source.
+- From another project on the same machine, use `peek init`, described below.
 
-Build the SDK once before you import it: `pnpm --filter @peek/sdk build`.
+Build the SDK once before you use it: `pnpm --filter @peek/sdk build`.
+
+### Set up another project with `peek init`
+
+Install the `peek` command once, from the root of this repository:
+
+```sh
+pnpm install
+pnpm --filter @peek/sdk build
+pnpm -C packages/sdk link --global
+```
+
+If pnpm answers `Unable to find the global bin directory`, run `pnpm setup`, open a new terminal and run the last command again. `pnpm --filter @peek/sdk link --global` does not work: pnpm 9 rejects `--filter` with `link`.
+
+Then, in the folder of your project that holds its `package.json`:
+
+```sh
+peek init
+```
+
+The command:
+
+1. Adds `PEEK_API_URL=http://localhost:4242` to `.env` and `.env.example`, unless the variable is already there.
+2. Creates `src/lib/peek.ts`, or `lib/peek.ts` when there is no `src` folder. It exports `peek` and `traceAI`, with the folder name as the project id. An existing file is kept.
+3. Links `@peek/sdk` from this repository with pnpm, npm, Yarn or Bun. The nearest lockfile, in the folder or its parents, decides which one. Without a lockfile, it uses npm.
+
+You can run it again safely: it only adds what is missing. The link points to this folder, so run `peek init` again if you move the repository.
+
+```ts
+import { traceAI } from "./lib/peek.ts";
+
+const completion = await traceAI(
+  { model: "openai/gpt-oss-120b", provider: "groq", userPrompt: prompt },
+  () => callModel(prompt),
+);
+```
+
+- To typecheck your project, set `allowImportingTsExtensions` (without emit) or `rewriteRelativeImportExtensions` in its `tsconfig.json`, because the SDK's types come from TypeScript source.
+- Node.js does not load `.env` by itself. Without a framework that does, start your script with `node --env-file=.env`.
+- Do not run `npx peek init` in a project that is not set up yet: npx ignores the pnpm global link and looks up `peek` on npm, which is an unrelated package. In a project where the SDK is already linked, `npx --no peek init` runs this one.
+
+To remove the command, run `pnpm uninstall --global @peek/sdk`. To remove the SDK from a project, uninstall `@peek/sdk` with its package manager.
+
+### Use the client
 
 ```ts
 import { createPeekClient } from "@peek/sdk";
@@ -132,7 +175,7 @@ your application -- @peek/sdk --> server (Hono, port 4242) --> SQLite
 | --- | --- |
 | `apps/web` | Dashboard |
 | `apps/server` | API, database and calls to the model providers |
-| `packages/sdk` | Client that records calls from your application |
+| `packages/sdk` | Client that records calls from your application, and the `peek init` command |
 | `packages/shared` | Zod schemas, types and model prices shared by the others |
 
 The API endpoints and the development rules are in [AGENTS.md](AGENTS.md).
