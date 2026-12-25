@@ -1,3 +1,5 @@
+import type { ModelInfo } from "./schemas/model.ts";
+
 type ModelPrice = { input: number; output: number };
 
 /** USD per million tokens, checked on the providers' official pages on 2026-12-25. */
@@ -18,6 +20,19 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPrice>> = {
   "gpt-6.2-sol": { input: 2, output: 10 },
   "gpt-6.3-astra": { input: 8, output: 40 },
 };
+
+function providerOf(model: string): ModelInfo["provider"] {
+  if (model.startsWith("gemini-")) return "google";
+  return model.startsWith("openai/gpt-oss-") ? "groq" : "openai";
+}
+
+/** The priced models, for when a provider's own list is not available. */
+export const FALLBACK_MODELS: readonly ModelInfo[] = Object.keys(MODEL_PRICING).map((id) => ({
+  id,
+  name: id,
+  provider: providerOf(id),
+  pricingKnown: true,
+}));
 
 /** Dated snapshots (`gpt-4o-mini-2024-07-18`) use their base model's price. */
 function findPrice(model: string): ModelPrice | undefined {
