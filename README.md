@@ -7,6 +7,17 @@ Peek records the calls your application makes to AI models and shows them in a l
 - **Arena**: one prompt sent to two models, side by side, with a vote for the better answer.
 - **Stats**: cost, latency, success rate and volume over 7 or 30 days.
 
+![Traces view: a call streamed through the proxy, with its prompt, answer, latency, tokens and cost](docs/screenshots/traces.png)
+
+<details>
+<summary>Arena and Stats views</summary>
+
+![Arena view: the same prompt answered by two Groq models](docs/screenshots/arena.png)
+
+![Stats view: cost, latency, success rate and requests per day](docs/screenshots/stats.png)
+
+</details>
+
 ## Requirements
 
 - Node.js 24. The server and the scripts run TypeScript directly. Tested with 24.18.
@@ -31,7 +42,12 @@ pnpm --filter @peek/sdk example
 
 The script calls no AI provider and needs no key. Each run adds 15 more traces.
 
-To start over with an empty history, stop the server and delete `apps/server/data/`.
+Then record your own calls, in one of two ways:
+
+- [`peek init`](#set-up-another-project-with-peek-init) adds the SDK to a JavaScript or TypeScript project.
+- [The proxy](#record-any-openai-compatible-client-with-the-proxy) records any OpenAI-compatible client, in any language, by changing its base URL.
+
+To start over with only the example project, stop the server and delete `apps/server/data/`.
 
 ### Production build
 
@@ -50,6 +66,8 @@ Without a provider key, the arena shows simulated answers, labelled as such. To 
 3. Restart the server.
 
 The two default models have a free tier, but each still needs a key: `gemini-3.8-flash` from [Google AI Studio](https://aistudio.google.com/apikey), and `openai/gpt-oss-120b` from [Groq](https://console.groq.com/keys).
+
+If a model shows "refused the API key" or "rejected the request (HTTP 400)", check its key first: Google answers 400 to an invalid key in the proxy. A model that its provider has retired shows "does not offer the model".
 
 Google states that it uses free-tier content to improve its products. Do not send it confidential prompts.
 
