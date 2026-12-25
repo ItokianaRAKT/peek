@@ -12,7 +12,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\"",
+    "example": "node examples/simulate-traffic.ts"
   },
   "dependencies": {
     "@peek/shared": "workspace:*"
