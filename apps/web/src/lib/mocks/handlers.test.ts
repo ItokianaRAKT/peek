@@ -41,7 +41,7 @@ test("arena replays a known prompt and checks JSON for real", async () => {
       projectId,
       systemPrompt: invoice.system,
       prompt: invoice.user,
-      models: ["gemini-2.5-flash", "llama-3.3-70b"],
+      models: ["gemini-3.8-flash", "openai/gpt-oss-120b"],
     }),
   );
   assert.deepEqual(results.map((result) => result.validJson), [true, false]);

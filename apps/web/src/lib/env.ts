@@ -4,7 +4,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_PEEK_API_URL: z.url().default("http://localhost:4242"),
   NEXT_PUBLIC_USE_MOCKS: z
     .enum(["true", "false"])
-    .default("true")
+    .default("false")
     .transform((value) => value === "true"),
 });
 

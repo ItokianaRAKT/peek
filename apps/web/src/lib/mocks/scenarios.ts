@@ -1,4 +1,4 @@
-export type Scenario = {
+type Scenario = {
   feature: string;
   system: string | null;
   user: string;

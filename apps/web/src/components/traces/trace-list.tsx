@@ -27,9 +27,9 @@ export function TraceList({ traces, selectedId }: { traces: Trace[]; selectedId:
                 <time dateTime={trace.startedAt}>{formatDateTime(trace.startedAt)}</time>
                 <span className="truncate">{trace.userPrompt}</span>
               </span>
-              <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted tabular-nums">
+              <span className="flex max-w-1/2 shrink-0 flex-col items-end gap-1 text-xs text-muted tabular-nums">
                 <span className="text-sm font-medium text-foreground">{formatLatency(trace.latencyMs)}</span>
-                <span>{trace.error?.code ?? `${formatCount(trace.promptTokens + trace.completionTokens)} tokens`}</span>
+                <span className="max-w-full truncate">{trace.error?.code ?? `${formatCount(trace.promptTokens + trace.completionTokens)} tokens`}</span>
                 <span>{formatCost(trace.costUsd)}</span>
               </span>
             </Link>
