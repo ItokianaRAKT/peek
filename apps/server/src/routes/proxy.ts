@@ -6,7 +6,7 @@ import { readCompletion, readMessages } from "../chat-completions.ts";
 import type { Db } from "../db/client.ts";
 import { insertTrace } from "../db/traces.ts";
 import { ApiHttpError } from "../errors.ts";
-import { countTokens, findProxyTarget, httpError, PROVIDER_MODEL_IDS } from "../providers.ts";
+import { countTokens, findProxyTarget, httpError } from "../providers.ts";
 import { parseBody } from "../validation.ts";
 
 /** Only what Peek needs: the provider checks the rest. */
@@ -24,12 +24,10 @@ const CLIENT_CLOSED: ApiError = {
 export function proxyRoutes(db: Db) {
   const routes = new Hono();
 
-  // The aliases that only the arena translates are left out: here the provider gets the id as it is.
   routes.get("/models", (c) =>
     c.json({
       object: "list",
       data: Object.keys(MODEL_PRICING)
-        .filter((id) => !PROVIDER_MODEL_IDS.has(id))
         // `created` is required by the format, and Peek does not know it.
         .map((id) => ({ id, object: "model", created: 0, owned_by: findProxyTarget(id).name.toLowerCase() })),
     }),

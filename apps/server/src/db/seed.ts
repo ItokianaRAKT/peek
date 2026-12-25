@@ -71,7 +71,7 @@ const EXAMPLES: Example[] = [
   },
   {
     hoursAgo: 53,
-    model: "llama-3.3-70b",
+    model: "openai/gpt-oss-20b",
     provider: "groq",
     latencyMs: 367,
     system: "Classify the message as bug, question or feedback. Answer with one word.",
@@ -121,7 +121,7 @@ const EXAMPLES: Example[] = [
   },
   {
     hoursAgo: 207,
-    model: "llama-3.3-70b",
+    model: "openai/gpt-oss-20b",
     provider: "groq",
     latencyMs: 402,
     system: EXTRACT,

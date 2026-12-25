@@ -8,9 +8,6 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPrice>> = {
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
   // shortcut: price valid until 2026-12-31, set to 1.50/7.50 on 2027-01-01.
   "gemini-3.8-flash": { input: 0.75, output: 3.75 },
-  // Last public price: Groq no longer lists llama-3.3-70b.
-  "llama-3.3-70b": { input: 0.59, output: 0.79 },
-  "llama-3.3-70b-versatile": { input: 0.59, output: 0.79 },
   "openai/gpt-oss-120b": { input: 0.33, output: 0.71 },
   "openai/gpt-oss-20b": { input: 0.17, output: 0.36 },
   "gpt-4o": { input: 2.5, output: 10 },

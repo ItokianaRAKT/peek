@@ -95,7 +95,7 @@ test("the model picks the provider and its key", async () => {
   const custom = "https://openrouter.ai/api/v1/";
   const cases = [
     ["gemini-3.8-flash", "", GEMINI, "env-gemini", "google"],
-    ["llama-3.3-70b-versatile", "", GROQ, "env-groq", "groq"],
+    ["llama-x", "", GROQ, "env-groq", "groq"],
     ["mixtral-8x7b", "", GROQ, "env-groq", "groq"],
     ["openai/gpt-oss-120b", "", GROQ, "env-groq", "groq"],
     ["gpt-4o", "", OPENAI, "env-openai", "openai"],
@@ -401,14 +401,14 @@ test("invalid requests are refused in OpenAI's format, without a trace", async (
   assert.equal(evil.headers.get("access-control-allow-origin"), null);
 });
 
-test("lists the priced models in OpenAI's format, without a key or the arena's aliases", async () => {
+test("lists the priced models in OpenAI's format, without a key", async () => {
   const { app } = setup();
   for (const key of ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"]) delete process.env[key];
   const { object, data } = await (await app.request("/v1/models")).json();
   assert.equal(object, "list");
   assert.deepEqual(
     data.map(({ id }: { id: string }) => id),
-    Object.keys(MODEL_PRICING).filter((id) => id !== "llama-3.3-70b"),
+    Object.keys(MODEL_PRICING),
   );
   const find = (id: string) => data.find((model: { id: string }) => model.id === id);
   assert.deepEqual(find("gemini-3.8-flash"), { id: "gemini-3.8-flash", object: "model", created: 0, owned_by: "google" });

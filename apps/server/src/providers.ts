@@ -123,9 +123,6 @@ export function findProxyTarget(model: string): ChatTarget {
   return { name: new URL(url).hostname, envKey: openai.envKey, url };
 }
 
-/** Names used in Peek that differ from the provider's. */
-export const PROVIDER_MODEL_IDS = new Map([["llama-3.3-70b", "llama-3.3-70b-versatile"]]);
-
 /** Its message is shown to the user: never put a key or a provider's response body in it. */
 export class ProviderError extends Error {}
 
@@ -157,8 +154,7 @@ export async function askModel(prompt: Prompt): Promise<Answer> {
   const key = process.env[envKey];
   if (!key) return simulate(provider, prompt);
 
-  const model = PROVIDER_MODEL_IDS.get(prompt.model) ?? prompt.model;
-  const { url, headers, body } = provider.request({ ...prompt, model }, key);
+  const { url, headers, body } = provider.request(prompt, key);
   let parsed: Parsed;
   try {
     const response = await fetch(url, {
@@ -167,7 +163,7 @@ export async function askModel(prompt: Prompt): Promise<Answer> {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!response.ok) throw new ProviderError(httpError(provider, model, response.status));
+    if (!response.ok) throw new ProviderError(httpError(provider, prompt.model, response.status));
     parsed = provider.parse(await response.json());
   } catch (error) {
     if (error instanceof ProviderError) throw error;
