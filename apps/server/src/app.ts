@@ -3,6 +3,8 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Db } from "./db/client.ts";
 import { ApiHttpError } from "./errors.ts";
+import { projectRoutes } from "./routes/projects.ts";
+import { traceRoutes } from "./routes/traces.ts";
 
 export function createApp(db: Db) {
   const app = new Hono();
@@ -27,6 +29,8 @@ export function createApp(db: Db) {
   });
 
   app.get("/api/health", (c) => c.json<Health>({ status: "ok" }));
+  app.route("/api", projectRoutes(db));
+  app.route("/api", traceRoutes(db));
 
   app.notFound((c) => c.json<ApiError>({ code: "NOT_FOUND", message: "This route does not exist." }, 404));
 

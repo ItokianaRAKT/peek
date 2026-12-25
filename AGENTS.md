@@ -41,6 +41,7 @@ To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and
 - `createApp(db)` in `src/app.ts` holds the routes. Tests call `app.request` with `createDb(":memory:")`, never the network or `data/peek.db`.
 - To change the database, edit `src/db/schema.ts`, run `pnpm --filter @peek/server db:generate`, and commit the generated files in `drizzle/`. They are applied at startup. Never edit a committed migration.
 - Dates are stored as ISO 8601 UTC text with milliseconds (`toISOString()`), so they sort as text.
+- Routes live in `src/routes/`. Read input with `parseBody` and `parseQuery` from `src/validation.ts`.
 - To return an error, throw `ApiHttpError(status, code, message)`. Any other exception is logged and becomes a 500 `INTERNAL_ERROR`.
 - Traces hold private prompts and there is no authentication. Keep the server on `127.0.0.1`, with the `Host` check, the single CORS origin and the JSON content type required on writes.
 
@@ -51,14 +52,17 @@ Base URL: `NEXT_PUBLIC_PEEK_API_URL` (default `http://localhost:4242`). Bodies a
 | Endpoint | Input | Response |
 | --- | --- | --- |
 | `GET /api/health` | | `{ "status": "ok" }` |
-| `GET /api/projects` | | `Project[]` |
-| `GET /api/traces` | query: `projectId`, optional `search`, `status`, `model` | `Trace[]`, newest first |
-| `GET /api/traces/:id` | | `Trace` |
+| `GET /api/projects` | | `Project[]`, oldest first |
+| `POST /api/projects` | `CreateProject` | 201 `Project`, or 409 `CONFLICT` when the id is taken |
+| `POST /api/ingest` | `IngestTracePayload` | 201 `Trace`; creates the project when it is unknown |
+| `GET /api/traces` | query: `projectId`, optional `search`, `status`, `model` | `Trace[]`, newest first; `[]` for an unknown project |
+| `GET /api/traces/:id` | | `Trace`, or 404 `NOT_FOUND` |
 | `POST /api/arena/compare` | `ArenaRunRequest` | `ArenaComparisonResult` |
 | `POST /api/arena/vote` | `ArenaVote` | `ArenaVote` |
 | `GET /api/stats` | query: `projectId`, `range` (`7d` or `30d`) | `StatsSummary` |
 
 - Any non-2xx response has an `ApiError` body: `{ "code": string, "message": string }`.
+- An invalid body or query is a 400 `VALIDATION_ERROR` whose message names the fields. Empty query values count as absent.
 - The browser calls the server cross-origin, so the server must send CORS headers for the dashboard origin (`http://localhost:3000` in development).
 - Days are UTC calendar days. `StatsSummary.activity` always covers the last 7 days, whatever the range.
 

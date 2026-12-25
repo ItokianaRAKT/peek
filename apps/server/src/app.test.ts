@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createApp } from "./app.ts";
 import { createDb } from "./db/client.ts";
+import { assertError } from "./test-utils.ts";
 
 const app = createApp(createDb(":memory:"));
 app.get("/api/crash", () => {
@@ -10,14 +11,6 @@ app.get("/api/crash", () => {
 
 const ORIGIN = "http://localhost:3000";
 const allowedOrigin = (response: Response) => response.headers.get("access-control-allow-origin");
-
-async function assertError(response: Response, status: number, code: string) {
-  assert.equal(response.status, status);
-  const body = await response.json();
-  assert.deepEqual(Object.keys(body), ["code", "message"]);
-  assert.equal(body.code, code);
-  return body;
-}
 
 test("health answers ok", async () => {
   const response = await app.request("/api/health");
