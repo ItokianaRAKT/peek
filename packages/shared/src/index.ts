@@ -1,3 +1,4 @@
+export * from "./pricing.ts";
 export * from "./schemas/api-error.ts";
 export * from "./schemas/arena.ts";
 export * from "./schemas/health.ts";
