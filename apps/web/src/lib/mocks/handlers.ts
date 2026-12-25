@@ -83,46 +83,52 @@ export async function voteArenaWinner(runId: string, modelId: string): Promise<A
 }
 
 function summarize(traces: Trace[]) {
-  const count = traces.length;
   const sum = (value: (trace: Trace) => number) => traces.reduce((total, trace) => total + value(trace), 0);
   return {
-    requests: count,
-    avgLatencyMs: count ? sum((trace) => trace.latencyMs) / count : 0,
-    totalTokens: sum((trace) => trace.promptTokens + trace.completionTokens),
-    costUsd: sum((trace) => trace.costUsd),
-    errorRate: count ? sum((trace) => (trace.status === "error" ? 1 : 0)) / count : 0,
+    totalRequests: traces.length,
+    totalCostUsd: sum((trace) => trace.costUsd),
+    avgLatencyMs: traces.length ? sum((trace) => trace.latencyMs) / traces.length : 0,
   };
+}
+
+/** Nearest-rank percentile. */
+function percentile(sorted: number[], rank: number) {
+  return sorted[Math.max(0, Math.ceil(sorted.length * rank) - 1)] ?? 0;
 }
 
 export async function getStats(projectId: string, range: StatsRange): Promise<StatsSummary> {
   await wait(300);
   const now = Date.now();
-  const firstDay = utcDay(now - (range === "7d" ? 6 : 29) * DAY_MS);
+  const days = range === "7d" ? 7 : 30;
+  const firstDay = utcDay(now - (days - 1) * DAY_MS);
+  const previousFirstDay = utcDay(now - (2 * days - 1) * DAY_MS);
+  const dayOf = (trace: Trace) => trace.startedAt.slice(0, 10);
   const projectTraces = mockTraces.filter((trace) => trace.projectId === projectId);
-  const traces = projectTraces.filter((trace) => trace.startedAt.slice(0, 10) >= firstDay);
-  const total = summarize(traces);
+  const traces = projectTraces.filter((trace) => dayOf(trace) >= firstDay);
+  const previous = projectTraces.filter((trace) => dayOf(trace) >= previousFirstDay && dayOf(trace) < firstDay);
+  const failed = traces.filter((trace) => trace.error !== null);
+  const latencies = traces.map((trace) => trace.latencyMs).sort((a, b) => a - b);
 
   return {
-    totalRequests: total.requests,
-    avgLatencyMs: total.avgLatencyMs,
-    totalCostUsd: total.costUsd,
-    errorRate: total.errorRate,
+    ...summarize(traces),
+    failedRequests: failed.length,
+    totalTokens: traces.reduce((total, trace) => total + trace.promptTokens + trace.completionTokens, 0),
+    p50LatencyMs: percentile(latencies, 0.5),
+    p95LatencyMs: percentile(latencies, 0.95),
+    previous: previous.length ? summarize(previous) : null,
     models: [...Map.groupBy(traces, (trace) => trace.model)]
-      .map(([model, group]) => ({ model, ...summarize(group) }))
+      .map(([model, group]) => {
+        const { totalRequests: requests, totalCostUsd: costUsd, avgLatencyMs } = summarize(group);
+        return { model, requests, costUsd, avgLatencyMs };
+      })
       .sort((a, b) => b.requests - a.requests),
     activity: Array.from({ length: 7 }, (_, index) => {
       const date = utcDay(now - (6 - index) * DAY_MS);
-      const day = projectTraces.filter((trace) => trace.startedAt.startsWith(date));
-      return { date, requests: day.length, errors: day.filter((trace) => trace.status === "error").length };
+      const day = projectTraces.filter((trace) => dayOf(trace) === date);
+      return { date, requests: day.length, errors: day.filter((trace) => trace.error !== null).length };
     }),
-    recentErrors: traces
-      .filter((trace) => trace.status === "error")
-      .slice(0, 5)
-      .map((trace) => ({
-        traceId: trace.id,
-        model: trace.model,
-        message: trace.error?.message ?? "Unknown error",
-        occurredAt: trace.startedAt,
-      })),
+    recentErrors: failed.slice(0, 5).flatMap(({ id, model, startedAt, error }) =>
+      error ? [{ traceId: id, model, error, occurredAt: startedAt }] : [],
+    ),
   };
 }

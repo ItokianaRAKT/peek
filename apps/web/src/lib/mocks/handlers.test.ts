@@ -29,8 +29,12 @@ test("stats add up and stay valid for an empty project", async () => {
   const week = statsSummarySchema.parse(await getStats(projectId, "7d"));
   assert.equal(week.activity.reduce((total, day) => total + day.requests, 0), week.totalRequests);
   assert.equal(week.models.reduce((total, model) => total + model.requests, 0), week.totalRequests);
+  assert.equal(week.activity.reduce((total, day) => total + day.errors, 0), week.failedRequests);
+  assert.ok(week.p50LatencyMs <= week.p95LatencyMs);
+  assert.ok(week.previous);
   const empty = statsSummarySchema.parse(await getStats("sandbox", "30d"));
   assert.equal(empty.totalRequests, 0);
+  assert.equal(empty.previous, null);
 });
 
 test("arena replays a known prompt and checks JSON for real", async () => {

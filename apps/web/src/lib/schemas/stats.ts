@@ -1,23 +1,31 @@
 import { z } from "zod";
+import { apiErrorSchema } from "./api-error.ts";
 
 export const statsRangeSchema = z.enum(["7d", "30d"]);
-
-const rateSchema = z.number().min(0).max(1);
 
 export const modelBreakdownSchema = z.object({
   model: z.string(),
   requests: z.int().nonnegative(),
   avgLatencyMs: z.number().nonnegative(),
-  totalTokens: z.int().nonnegative(),
   costUsd: z.number().nonnegative(),
-  errorRate: rateSchema,
 });
 
 export const statsSummarySchema = z.object({
   totalRequests: z.int().nonnegative(),
-  avgLatencyMs: z.number().nonnegative(),
+  failedRequests: z.int().nonnegative(),
+  totalTokens: z.int().nonnegative(),
   totalCostUsd: z.number().nonnegative(),
-  errorRate: rateSchema,
+  avgLatencyMs: z.number().nonnegative(),
+  p50LatencyMs: z.number().nonnegative(),
+  p95LatencyMs: z.number().nonnegative(),
+  /** Same figures for the period of equal length just before, null when it has no request. */
+  previous: z
+    .object({
+      totalRequests: z.int().positive(),
+      totalCostUsd: z.number().nonnegative(),
+      avgLatencyMs: z.number().nonnegative(),
+    })
+    .nullable(),
   models: z.array(modelBreakdownSchema),
   /** Last 7 UTC days, oldest first, whatever the requested range. */
   activity: z.array(
@@ -31,7 +39,7 @@ export const statsSummarySchema = z.object({
     z.object({
       traceId: z.string(),
       model: z.string(),
-      message: z.string(),
+      error: apiErrorSchema,
       occurredAt: z.iso.datetime(),
     }),
   ),
