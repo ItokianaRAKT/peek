@@ -9,16 +9,17 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": {
+    "peek": "./dist/cli.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "test": "node --test \"src/**/*.test.ts\"",
     "example": "node examples/simulate-traffic.ts"
   },
-  "dependencies": {
-    "@peek/shared": "workspace:*"
-  },
   "devDependencies": {
+    "@peek/shared": "workspace:*",
     "@types/node": "^20",
     "typescript": "^5"
   }

@@ -9,7 +9,7 @@ Local observability and benchmarking platform for AI models. pnpm monorepo.
 | `apps/web` | Dashboard: Next.js App Router (`src/`), TypeScript strict, Tailwind CSS, Zustand, Zod |
 | `apps/server` | `@peek/server`: local API on port 4242, Hono, SQLite (`better-sqlite3`), Drizzle ORM |
 | `packages/shared` | `@peek/shared`: Zod schemas, inferred types and model pricing, used by the web app and the server |
-| `packages/sdk` | `@peek/sdk`: TypeScript client that records AI calls (`withPeek`, `logTrace`) and sends them to the server |
+| `packages/sdk` | `@peek/sdk`: TypeScript client that records AI calls (`withPeek`, `logTrace`) and sends them to the server, and the `peek init` command |
 
 ## Commands
 
@@ -20,6 +20,8 @@ Run from the repository root: `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm li
 Server only: `pnpm --filter @peek/server dev` (or `start`, `test`, `db:generate`). It creates, migrates and seeds `apps/server/data/peek.db` at startup. Delete `apps/server/data/` to start over.
 
 To add about 15 simulated traces to a running server: `pnpm --filter @peek/sdk example`. It calls no AI provider and exits with 1 if a trace is missing.
+
+To install the `peek` command globally: `pnpm --filter @peek/sdk build`, then `pnpm -C packages/sdk link --global`. pnpm 9 rejects `--filter` with `link`.
 
 For real arena answers, copy `apps/server/.env.example` to `apps/server/.env`, fill in the provider keys and restart the server. A model whose key is missing gets a simulated answer.
 
@@ -48,6 +50,9 @@ The dashboard calls the server by default, even without an `.env` file. To show 
 - Import from `@peek/shared` with `import type` only. The built JavaScript must have no runtime dependency.
 - `pnpm --filter @peek/sdk build` compiles to `dist/`, which is what consumers import. Tests and typecheck run on the source, without a build.
 - Result shapes and error codes live in `src/extract.ts`. Check field names in the provider's types, and never read a property of a stream: it can consume it.
+- `@peek/shared` stays in `devDependencies`: Yarn 1 cannot link a package that has a `workspace:` dependency.
+- `src/cli.ts` only reads the arguments; `peek init` lives in `src/init.ts`. It uses the Node standard library only, never overwrites a user's file or variable, and links the SDK last so a rerun finishes the job.
+- Tests of `init` pass their own `run` function and never start a package manager. After changing `linkCommands`, try the real command in a temporary project.
 - `examples/` is typechecked but never built. It imports `../src/index.ts`, so it runs without a build.
 - With `debug: true`, print the reason only, never a prompt, an answer or an error thrown by `extract`.
 

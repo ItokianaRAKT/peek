@@ -89,11 +89,10 @@ importers:
         version: 5.9.3
 
   packages/sdk:
-    dependencies:
+    devDependencies:
       '@peek/shared':
         specifier: workspace:*
         version: link:../shared
-    devDependencies:
       '@types/node':
         specifier: ^20
         version: 20.19.43
