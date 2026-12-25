@@ -36,7 +36,9 @@ const openAiSource = (provider: ProviderId, canChat: (id: string) => boolean): S
     openAiSchema
       .parse(body)
       .data.filter(({ id, active }) => active !== false && canChat(id))
-      .map(({ id }) => ({ id, name: id })),
+      .map(({ id }) => ({ id, name: id }))
+      // Groq's order changes at each request.
+      .sort((a, b) => a.id.localeCompare(b.id)),
 });
 
 const SOURCES: Record<ProviderId, Source> = {
