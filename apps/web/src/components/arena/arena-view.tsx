@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { PageHeader } from "@/components/page-header";
+import { ResizeHandle } from "@/components/resize-handle";
 import { ErrorState, LoadingState } from "@/components/states";
 import { runArenaComparison, voteArenaWinner } from "@/lib/api/services";
 import type { ArenaComparisonResult, ArenaRunRequest } from "@peek/shared";
@@ -129,42 +130,53 @@ function Playground() {
 
         {run.status === "error" && <ErrorState message={run.message} onRetry={runComparison} />}
 
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,var(--panel-arena,1fr))_1.25rem_minmax(0,1fr)] lg:gap-x-0">
           {models.map((model, index) => {
             const result = run.status === "success" ? run.comparison.results[index] : undefined;
             const isWinner = vote.status === "saved" && vote.modelId === model;
             return (
-              <section
-                key={index}
-                aria-label={model}
-                className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-surface p-4 ${isWinner ? "border-accent" : "border-border"}`}
-              >
-                <select
-                  aria-label={index === 0 ? "First model" : "Second model"}
-                  value={model}
-                  disabled={running}
-                  onChange={(event) => selectModel(index, event.target.value)}
-                  className="max-w-full self-start rounded-md border border-border bg-surface py-1.5 pr-8 pl-3 text-sm"
+              <Fragment key={index}>
+                <section
+                  aria-label={model}
+                  className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-surface p-4 ${isWinner ? "border-accent" : "border-border"}`}
                 >
-                  {options.map((option) => (
-                    <option key={option} disabled={option === models[1 - index]}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-                {running && <LoadingState label={`Waiting for ${model}`} />}
-                {run.status === "idle" && (
-                  <p className="py-8 text-center text-sm text-muted">Run a comparison to see this model&apos;s answer.</p>
-                )}
-                {run.status === "success" && result && (
-                  <ResultCard
-                    result={result}
-                    isWinner={isWinner}
-                    voteDisabled={vote.status === "pending" || vote.status === "saved"}
-                    onVote={() => submitVote(run.comparison.runId, model)}
+                  <select
+                    aria-label={index === 0 ? "First model" : "Second model"}
+                    value={model}
+                    disabled={running}
+                    onChange={(event) => selectModel(index, event.target.value)}
+                    className="max-w-full self-start rounded-md border border-border bg-surface py-1.5 pr-8 pl-3 text-sm"
+                  >
+                    {options.map((option) => (
+                      <option key={option} disabled={option === models[1 - index]}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                  {running && <LoadingState label={`Waiting for ${model}`} />}
+                  {run.status === "idle" && (
+                    <p className="py-8 text-center text-sm text-muted">Run a comparison to see this model&apos;s answer.</p>
+                  )}
+                  {run.status === "success" && result && (
+                    <ResultCard
+                      result={result}
+                      isWinner={isWinner}
+                      voteDisabled={vote.status === "pending" || vote.status === "saved"}
+                      onVote={() => submitVote(run.comparison.runId, model)}
+                    />
+                  )}
+                </section>
+                {index === 0 && (
+                  <ResizeHandle
+                    variable="--panel-arena"
+                    label="Resize the first model"
+                    unit="%"
+                    min={25}
+                    max={75}
+                    className="hidden lg:block"
                   />
                 )}
-              </section>
+              </Fragment>
             );
           })}
         </div>
