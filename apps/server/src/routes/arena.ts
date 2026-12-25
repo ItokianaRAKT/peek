@@ -13,6 +13,7 @@ import { Hono } from "hono";
 import type { Db } from "../db/client.ts";
 import { arenaRuns, arenaVotes, projects } from "../db/schema.ts";
 import { ApiHttpError } from "../errors.ts";
+import type { ModelRegistry } from "../model-registry.ts";
 import { askModel, ProviderError } from "../providers.ts";
 import { parseBody } from "../validation.ts";
 
@@ -25,11 +26,15 @@ function isJson(text: string) {
   }
 }
 
-async function runModel(modelId: string, { systemPrompt, prompt }: ArenaRunRequest): Promise<ArenaModelResult> {
+async function runModel(
+  modelId: string,
+  { systemPrompt, prompt }: ArenaRunRequest,
+  registry: ModelRegistry,
+): Promise<ArenaModelResult> {
   const start = performance.now();
   const latencyMs = () => Math.round(performance.now() - start);
   try {
-    const { text, promptTokens, completionTokens } = await askModel({ model: modelId, systemPrompt, prompt });
+    const { text, promptTokens, completionTokens } = await askModel({ model: modelId, systemPrompt, prompt }, registry);
     return {
       modelId,
       response: text,
@@ -55,13 +60,16 @@ async function runModel(modelId: string, { systemPrompt, prompt }: ArenaRunReque
   }
 }
 
-export function arenaRoutes(db: Db) {
+export function arenaRoutes(db: Db, registry: ModelRegistry) {
   const routes = new Hono();
 
   routes.post("/arena/compare", async (c) => {
     const request = await parseBody(c, arenaRunRequestSchema);
     const { projectId, systemPrompt, prompt, models } = request;
-    const results = await Promise.all([runModel(models[0], request), runModel(models[1], request)]);
+    const results = await Promise.all([
+      runModel(models[0], request, registry),
+      runModel(models[1], request, registry),
+    ]);
     const runId = `run_${randomUUID()}`;
     db.transaction((tx) => {
       tx.insert(projects).values({ id: projectId, name: projectId }).onConflictDoNothing().run();

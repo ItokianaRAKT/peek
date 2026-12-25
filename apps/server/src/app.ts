@@ -49,7 +49,7 @@ export function createApp(db: Db) {
   app.route("/api", projectRoutes(db));
   app.route("/api", traceRoutes(db));
   app.route("/api", modelRoutes(registry));
-  app.route("/api", arenaRoutes(db));
+  app.route("/api", arenaRoutes(db, registry));
   app.route("/api", statsRoutes(db));
   app.route("/v1", proxyRoutes(db, registry));
 
