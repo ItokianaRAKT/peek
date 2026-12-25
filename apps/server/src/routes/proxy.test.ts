@@ -95,7 +95,7 @@ test("the model picks the provider and its key", async () => {
   const custom = "https://openrouter.ai/api/v1/";
   const cases = [
     ["gemini-3.8-flash", "", GEMINI, "env-gemini", "google"],
-    ["llama-3.3-70b-versatile", "", GROQ, "env-groq", "groq"],
+    ["llama-x", "", GROQ, "env-groq", "groq"],
     ["mixtral-8x7b", "", GROQ, "env-groq", "groq"],
     ["openai/gpt-oss-120b", "", GROQ, "env-groq", "groq"],
     ["gpt-4o", "", OPENAI, "env-openai", "openai"],
