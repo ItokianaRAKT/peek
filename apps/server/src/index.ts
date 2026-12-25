@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
@@ -5,6 +6,10 @@ import { createDb } from "./db/client.ts";
 import { seed } from "./db/seed.ts";
 
 const PORT = 4242;
+
+// Not --env-file-if-exists: with a missing file, "node --watch" crashes on Ctrl+C and can leave the server running.
+const envFile = join(import.meta.dirname, "../.env");
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const db = createDb(join(import.meta.dirname, "../data/peek.db"));
 seed(db);

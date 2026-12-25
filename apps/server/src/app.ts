@@ -5,6 +5,7 @@ import type { Db } from "./db/client.ts";
 import { ApiHttpError } from "./errors.ts";
 import { arenaRoutes } from "./routes/arena.ts";
 import { projectRoutes } from "./routes/projects.ts";
+import { statsRoutes } from "./routes/stats.ts";
 import { traceRoutes } from "./routes/traces.ts";
 
 export function createApp(db: Db) {
@@ -33,6 +34,7 @@ export function createApp(db: Db) {
   app.route("/api", projectRoutes(db));
   app.route("/api", traceRoutes(db));
   app.route("/api", arenaRoutes(db));
+  app.route("/api", statsRoutes(db));
 
   app.notFound((c) => c.json<ApiError>({ code: "NOT_FOUND", message: "This route does not exist." }, 404));
 
