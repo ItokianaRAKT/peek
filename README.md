@@ -189,34 +189,6 @@ A key sent by the client always wins, and goes to the provider in this table. If
 
 `GET /v1/models` lists the models whose price Peek knows. It is only a guide: your account may not have access to all of them, and any other model name works too.
 
-### OpenCode
-
-Add a provider to `opencode.json`, in your project or in `~/.config/opencode/`. This is the format of OpenCode 2:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "providers": {
-    "peek": {
-      "name": "Peek",
-      "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "http://localhost:4242/v1" },
-      "headers": { "x-peek-project": "opencode" },
-      "models": {
-        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" },
-        "openai/gpt-oss-120b": { "name": "GPT-OSS 120B" }
-      }
-    }
-  }
-}
-```
-
-Then pick a model with `/models`, or run `opencode run -m peek/gemini-3.8-flash "Say hello"`. No key is configured here, so OpenCode sends none and Peek uses the ones in `apps/server/.env`.
-
-OpenCode 1 uses other names: `provider` instead of `providers`, `"npm": "@ai-sdk/openai-compatible"` instead of `package`, and `options` for both `baseURL` and `headers`. See [its documentation](https://opencode.ai/v1/docs/providers/#custom-provider).
-
-Use a custom provider as above, not OpenCode's built-in OpenAI one: OpenAI models can use the Responses API (`/v1/responses`), which the proxy does not have.
-
 ### Vercel AI SDK
 
 ```ts
