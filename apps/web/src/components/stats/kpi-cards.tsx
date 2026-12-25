@@ -68,7 +68,9 @@ function Change({
   previous: number | undefined;
   lowerIsBetter?: boolean;
 }) {
-  if (!previous) return "No data for the previous period";
+  if (previous === undefined) return "No data for the previous period";
+  // No percentage from zero, which is the cost of models without a known price.
+  if (previous === 0) return current === 0 ? "Same as previous period" : "Up from 0 in the previous period";
   const better = lowerIsBetter ? current < previous : current > previous;
   return (
     <>
