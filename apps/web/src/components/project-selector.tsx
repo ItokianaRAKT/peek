@@ -27,7 +27,7 @@ export function ProjectSelector() {
         // Drops ?trace=, which points to a trace of the previous project.
         router.replace(pathname);
       }}
-      className="min-w-0 rounded-md border border-border bg-surface px-3 py-2 text-sm disabled:text-muted"
+      className="min-w-0 rounded-md border border-border bg-surface py-2 pr-8 pl-3 text-sm disabled:text-muted"
     >
       {items.length === 0 && (
         <option value="">{projects.status === "loading" ? "Loading…" : "No project"}</option>

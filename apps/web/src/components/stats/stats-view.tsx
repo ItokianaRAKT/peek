@@ -23,7 +23,7 @@ export function StatsView() {
           aria-label="Period"
           value={range}
           onChange={(event) => setRange(statsRangeSchema.parse(event.target.value))}
-          className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm"
+          className="rounded-md border border-border bg-surface py-1.5 pr-8 pl-3 text-sm"
         >
           <option value="7d">Last 7 Days</option>
           <option value="30d">Last 30 Days</option>

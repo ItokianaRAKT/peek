@@ -81,7 +81,7 @@ export function TraceFiltersBar({
             const model = event.target.value || undefined;
             onChange((current) => ({ ...current, model }));
           }}
-          className={`${CHIP_CLASS} min-w-0 bg-background pl-3 ${filters.model ? "" : "text-muted"}`}
+          className={`${CHIP_CLASS} min-w-0 bg-background pr-8 pl-3 ${filters.model ? "" : "text-muted"}`}
         >
           <option value="">Models</option>
           {models.map((model) => (
