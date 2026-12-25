@@ -12,7 +12,7 @@ Peek records the calls your application makes to AI models and shows them in a l
 <details>
 <summary>Arena and Stats views</summary>
 
-![Arena view: the same prompt answered by two Groq models](docs/screenshots/arena.png)
+![Arena view: the same prompt answered by a Gemini model and a Groq model](docs/screenshots/arena.png)
 
 ![Stats view: cost, latency, success rate and requests per day](docs/screenshots/stats.png)
 
@@ -65,7 +65,7 @@ Without a provider key, the arena shows simulated answers, labelled as such. To 
 2. Fill in the keys you have.
 3. Restart the server.
 
-The two default models have a free tier, but each still needs a key: `gemini-3.8-flash` from [Google AI Studio](https://aistudio.google.com/apikey), and `openai/gpt-oss-120b` from [Groq](https://console.groq.com/keys).
+The two default models have a free tier, but each still needs a key: `gemini-3.8-flash` from [Google AI Studio](https://aistudio.google.com/apikey), and `openai/gpt-oss-120b` from [Groq](https://console.groq.com/keys). The arena also offers `gemini-3.5-flash-lite` and `gemini-4-hydrogen`, which have a free tier too. Pick one of them when Peek says that Google is overloaded for `gemini-3.8-flash`.
 
 If a model shows "refused the API key" or "rejected the request (HTTP 400)", check its key first: Google answers 400 to an invalid key in the proxy. A model that its provider has retired shows "does not offer the model".
 
@@ -273,7 +273,7 @@ The API endpoints and the development rules are in [AGENTS.md](AGENTS.md).
 
 - Costs are estimates from list prices, even when a free tier makes the call free. A model missing from `packages/shared/src/pricing.ts` costs $0.
 - With `withPeek`, a streamed call is recorded when the stream opens, without its answer or tokens. The proxy records the full answer.
-- The proxy estimates tokens, at about four characters each, when the provider sends no count. This happens when streaming without `"stream_options": { "include_usage": true }`. The estimate leaves out images and tool definitions, and the trace says `tokensEstimated: true`.
+- The proxy estimates tokens, at about four characters each, when the provider sends no count. This happens when streaming without `"stream_options": { "include_usage": true }`. The estimate leaves out images, tool definitions and thinking, so it can be far too low for a thinking model, and the trace says `tokensEstimated: true`.
 - The proxy only handles chat completions: no `/v1/responses`, embeddings, images or audio. It keeps text and tool calls from an answer, and only the first choice when several are asked for.
 - The proxy gives up on a provider that stays silent for 5 minutes.
 - `process.exit()` loses the traces still being sent. A normal exit waits for them.

@@ -131,6 +131,7 @@ export function httpError({ name, envKey }: Pick<ChatTarget, "name" | "envKey">,
   if (status === 401 || status === 403) return `${name} refused the API key. Check ${envKey}.`;
   if (status === 404) return `${name} does not offer the model "${model}" to this account.`;
   if (status === 429) return `${name} rate limit or quota reached. Try again later.`;
+  if (status === 503) return `${name} is overloaded for the model "${model}". Try again later, or use another model.`;
   if (status === 400) return `${name} rejected the request (HTTP 400). Check the prompt, the model and ${envKey}.`;
   return `${name} answered with HTTP ${status}.`;
 }

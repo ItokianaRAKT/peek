@@ -61,7 +61,7 @@ const EXAMPLES: Example[] = [
   },
   {
     hoursAgo: 31,
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
     provider: "google",
     latencyMs: 1184,
     system: "Summarize the text in one sentence.",
@@ -131,7 +131,7 @@ const EXAMPLES: Example[] = [
   },
   {
     hoursAgo: 236,
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
     provider: "google",
     latencyMs: 873,
     system: null,

@@ -46,3 +46,13 @@ test("arena replays a known prompt and checks JSON for real", async () => {
   );
   assert.deepEqual(results.map((result) => result.validJson), [true, false]);
 });
+
+test("the mock arena knows every model the page offers", async () => {
+  const { results } = await runArenaComparison({
+    projectId,
+    systemPrompt: null,
+    prompt: "Hello",
+    models: ["gemini-3.5-flash-lite", "gemini-4-hydrogen"],
+  });
+  assert.ok(results.every(({ costUsd, error }) => costUsd > 0 && error === null));
+});

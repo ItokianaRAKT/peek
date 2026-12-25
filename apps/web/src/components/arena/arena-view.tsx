@@ -9,6 +9,8 @@ import { useActiveProject, usePeekStore } from "@/lib/store";
 import { ResultCard } from "./result-card";
 
 const DEFAULT_MODELS: ArenaRunRequest["models"] = ["gemini-3.8-flash", "openai/gpt-oss-120b"];
+/** Offered even when the project has no trace of them. */
+const OTHER_MODELS = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"];
 const FIELD_CLASS =
   "field-sizing-content resize-none rounded-md bg-transparent px-2 py-1 font-mono text-[13px] leading-relaxed placeholder:text-muted";
 
@@ -40,7 +42,7 @@ function Playground() {
   const [vote, setVote] = useState<Vote>({ status: "none" });
   const running = run.status === "loading";
   const canRun = project !== undefined && prompt.trim() !== "" && !running;
-  const options = [...new Set([...DEFAULT_MODELS, ...models, ...(project?.models ?? [])])];
+  const options = [...new Set([...DEFAULT_MODELS, ...OTHER_MODELS, ...models, ...(project?.models ?? [])])];
 
   async function runComparison() {
     if (!project || !canRun) return;

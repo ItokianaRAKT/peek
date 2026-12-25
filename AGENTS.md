@@ -32,7 +32,7 @@ The dashboard calls the server by default, even without an `.env` file. To show 
 - Read `apps/web/AGENTS.md` before writing Next.js code: this version differs from older ones.
 - Server Components by default. Add `'use client'` only to components that need interactivity, browser APIs or Zustand. Pages and layouts stay Server Components.
 - Components never call `fetch`. They call the services in `src/lib/api/services.ts`, which call the server, or the mocks when `NEXT_PUBLIC_USE_MOCKS=true`.
-- Mock data stays in `src/lib/mocks/`, loaded only by the dynamic import in `services.ts`. The mock arena rejects models missing from `MODELS` in `data.ts`, so keep the arena's default models there.
+- Mock data stays in `src/lib/mocks/`, loaded only by the dynamic import in `services.ts`. The mock arena rejects models missing from `MODELS` in `data.ts`, so keep every model of `arena-view.tsx` there.
 - Every view that loads data handles the `loading`, `error` and `empty` states.
 - Files under `src/lib` import each other with relative paths and the `.ts` extension, so `node --test` can run them without a build.
 - Icons are inline SVGs in `src/components/icons.tsx`. Do not install an icon package.
