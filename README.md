@@ -65,7 +65,7 @@ Without a provider key, the arena shows simulated answers, labelled as such. To 
 2. Fill in the keys you have.
 3. Restart the server.
 
-The two default models have a free tier, but each still needs a key: `gemini-3.8-flash` from [Google AI Studio](https://aistudio.google.com/apikey), and `openai/gpt-oss-120b` from [Groq](https://console.groq.com/keys).
+The two default models have a free tier, but each still needs a key: `gemini-3.8-flash` from [Google AI Studio](https://aistudio.google.com/apikey), and `openai/gpt-oss-120b` from [Groq](https://console.groq.com/keys). The arena also offers `gemini-3.5-flash-lite` and `gemini-4-hydrogen`, which have a free tier too. Pick one of them when Peek says that Google is overloaded for `gemini-3.8-flash`.
 
 If a model shows "refused the API key" or "rejected the request (HTTP 400)", check its key first: Google answers 400 to an invalid key in the proxy. A model that its provider has retired shows "does not offer the model".
 
