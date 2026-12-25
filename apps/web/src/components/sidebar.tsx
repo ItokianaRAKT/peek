@@ -6,16 +6,19 @@ import { ServerStatus } from "./server-status";
 
 export function Sidebar() {
   return (
-    <aside className="flex shrink-0 flex-col gap-3 border-b border-border p-3 md:w-60 md:gap-5 md:border-r md:border-b-0">
-      <div className="flex items-center gap-2 px-2 pt-1 text-sm font-medium">
-        <Icon name="eye" className="size-5 text-accent" />
-        Peek <span className="font-normal text-muted">v1.0.0</span>
+    <aside className="flex shrink-0 flex-col border-b border-border md:w-60 md:border-r md:border-b-0">
+      <div className="flex items-center gap-2.5 px-5 py-4 md:border-b md:border-border md:py-5">
+        <Icon name="eye" className="size-6 text-accent" />
+        <span className="text-lg font-semibold">Peek</span>
+        <span className="ml-auto rounded-full border border-border px-2 py-0.5 text-xs text-muted">v1.0.0</span>
       </div>
       <Suspense>
-        <ProjectSelector />
+        <div className="flex flex-col px-3 pb-3 md:pt-3">
+          <ProjectSelector />
+        </div>
         <NavLinks />
       </Suspense>
-      <div className="border-border px-2 md:mt-auto md:border-t md:pt-3">
+      <div className="border-t border-border px-5 py-3 md:mt-auto md:py-4">
         <ServerStatus />
       </div>
     </aside>

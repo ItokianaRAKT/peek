@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatCost, formatCount, formatDateTime, formatLatency } from "@/lib/format";
 import type { Trace } from "@/lib/schemas/trace";
-import { StatusBadge } from "./status-badge";
+import { StatusDot } from "./status-dot";
 
 // shortcut: renders every trace returned, add paging to GET /api/traces past about 1,000 rows
 export function TraceList({ traces, selectedId }: { traces: Trace[]; selectedId: string | undefined }) {
@@ -17,17 +17,19 @@ export function TraceList({ traces, selectedId }: { traces: Trace[]; selectedId:
               scroll={false}
               prefetch={false}
               aria-current={selected ? "true" : undefined}
-              className={`flex flex-col gap-1.5 px-4 py-3 -outline-offset-2 ${selected ? "bg-raised" : "hover:bg-surface"}`}
+              className={`flex gap-3 border-l-3 py-3 pr-4 pl-3 -outline-offset-2 ${
+                selected ? "border-muted bg-raised" : "border-transparent hover:bg-surface"
+              }`}
             >
-              <span className="flex items-center justify-between gap-3">
-                <span className="truncate text-sm font-medium">{trace.model}</span>
-                <StatusBadge status={trace.status} />
-              </span>
-              <span className="truncate text-sm text-muted">{trace.userPrompt}</span>
-              <span className="flex flex-wrap gap-x-3 text-xs text-muted tabular-nums">
+              <StatusDot status={trace.status} className="mt-1.5" />
+              <span className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted">
+                <span className="truncate text-sm font-medium text-foreground">{trace.model}</span>
                 <time dateTime={trace.startedAt}>{formatDateTime(trace.startedAt)}</time>
-                <span>{formatLatency(trace.latencyMs)}</span>
-                <span>{formatCount(trace.promptTokens + trace.completionTokens)} tokens</span>
+                <span className="truncate">{trace.userPrompt}</span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted tabular-nums">
+                <span className="text-sm font-medium text-foreground">{formatLatency(trace.latencyMs)}</span>
+                <span>{trace.error?.code ?? `${formatCount(trace.promptTokens + trace.completionTokens)} tokens`}</span>
                 <span>{formatCost(trace.costUsd)}</span>
               </span>
             </Link>

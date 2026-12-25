@@ -2,14 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { Pill } from "@/components/pill";
 import { ErrorState, LoadingState } from "@/components/states";
-import { TextBlock } from "@/components/text-block";
+import { RoleLabel, SectionTitle, TextBlock } from "@/components/text-block";
 import { getTraceById } from "@/lib/api/services";
 import { formatCost, formatCount, formatDateTime, formatLatency } from "@/lib/format";
 import { usePeekStore } from "@/lib/store";
 import { useQuery } from "@/lib/use-query";
-import { StatusBadge } from "./status-badge";
+import { StatusDot } from "./status-dot";
 
 export function TraceDetail({ id }: { id: string }) {
   const query = useQuery(id, (signal) => getTraceById(id, signal));
@@ -21,57 +20,86 @@ export function TraceDetail({ id }: { id: string }) {
 
   const trace = query.data;
   return (
-    <article className="flex flex-col gap-6 p-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-lg font-medium break-words">{trace.model}</h2>
-          <p className="font-mono text-xs break-all text-muted">{trace.id}</p>
-          <StatusBadge status={trace.status} />
+    <article>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
+        <div>
+          <h2 className="font-semibold">Trace Details</h2>
+          <time dateTime={trace.startedAt} className="text-xs text-muted">
+            {formatDateTime(trace.startedAt)}
+          </time>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            replayInArena(trace);
-            router.push("/arena");
-          }}
-          className="flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-background hover:bg-accent/90"
-        >
-          Replay in Arena <Icon name="arrowRight" />
-        </button>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="font-mono text-xs break-all text-muted">{trace.id}</span>
+          <button
+            type="button"
+            onClick={() => {
+              replayInArena(trace);
+              router.push("/arena");
+            }}
+            className="flex items-center gap-2 rounded-md border border-border bg-raised px-3 py-1.5 text-sm font-medium hover:border-muted"
+          >
+            Replay in Arena <Icon name="arrowRight" />
+          </button>
+        </div>
       </header>
 
-      <dl className="flex flex-wrap gap-2">
-        <Pill label="Latency" value={formatLatency(trace.latencyMs)} />
-        <Pill label="Prompt tokens" value={formatCount(trace.promptTokens)} />
-        <Pill label="Completion tokens" value={formatCount(trace.completionTokens)} />
-        <Pill label="Cost" value={formatCost(trace.costUsd)} />
-      </dl>
-
-      {trace.error && (
-        <section className="rounded-md border border-danger/40 p-3 text-sm">
-          <h3 className="font-mono text-xs text-danger">{trace.error.code}</h3>
-          <p className="mt-1 break-words">{trace.error.message}</p>
-        </section>
-      )}
-      {trace.systemPrompt && <TextBlock title="System prompt">{trace.systemPrompt}</TextBlock>}
-      <TextBlock title="User prompt">{trace.userPrompt}</TextBlock>
-      {trace.response !== null && <TextBlock title="Response">{trace.response}</TextBlock>}
-
-      <section className="flex flex-col gap-2">
-        <h3 className="text-xs font-medium text-muted">Metadata</h3>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
-          {Object.entries({
-            provider: trace.provider,
-            started_at: formatDateTime(trace.startedAt),
-            ...trace.metadata,
-          }).map(([name, value]) => (
-            <div key={name} className="contents">
-              <dt className="text-muted">{name}</dt>
-              <dd className="font-mono text-[13px] break-all">{String(value)}</dd>
-            </div>
-          ))}
+      <div className="flex flex-col gap-6 p-6">
+        <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Kpi label="Latency">{formatLatency(trace.latencyMs)}</Kpi>
+          <Kpi label="Tokens">
+            {formatCount(trace.promptTokens)} → {formatCount(trace.completionTokens)}
+          </Kpi>
+          <Kpi label="Cost">{formatCost(trace.costUsd)}</Kpi>
+          <Kpi label="Status">
+            <StatusDot status={trace.status} className="mr-2" />
+            {trace.status === "error" ? "Error" : "Success"}
+          </Kpi>
         </dl>
-      </section>
+
+        {trace.error && (
+          <section className="rounded-md border border-danger/40 p-3 text-sm">
+            <h3 className="font-mono text-xs text-danger">{trace.error.code}</h3>
+            <p className="mt-1 break-words">{trace.error.message}</p>
+          </section>
+        )}
+        <TextBlock title="Prompt">
+          {trace.systemPrompt && (
+            <>
+              <RoleLabel>system</RoleLabel>
+              {trace.systemPrompt}
+              {"\n\n"}
+            </>
+          )}
+          <RoleLabel>user</RoleLabel>
+          {trace.userPrompt}
+        </TextBlock>
+        {trace.response !== null && <TextBlock title="Response">{trace.response}</TextBlock>}
+
+        <section className="flex flex-col gap-2">
+          <SectionTitle>Metadata</SectionTitle>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-12 gap-y-2 text-sm">
+            {Object.entries({
+              provider: trace.provider,
+              model: trace.model,
+              ...trace.metadata,
+            }).map(([name, value]) => (
+              <div key={name} className="contents">
+                <dt className="text-muted capitalize">{name}</dt>
+                <dd className="break-all">{String(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
     </article>
+  );
+}
+
+function Kpi({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-border bg-surface p-3">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-1 font-mono text-sm font-semibold break-words">{children}</dd>
+    </div>
   );
 }

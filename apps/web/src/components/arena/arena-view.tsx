@@ -1,20 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import { runArenaComparison } from "@/lib/api/services";
+import { PageHeader } from "@/components/page-header";
+import { ErrorState, LoadingState } from "@/components/states";
+import { runArenaComparison, voteArenaWinner } from "@/lib/api/services";
 import type { ArenaComparisonResult, ArenaRunRequest } from "@/lib/schemas/arena";
 import { useActiveProject, usePeekStore } from "@/lib/store";
-import { Comparison } from "./comparison";
+import { ResultCard } from "./result-card";
 
-const MODELS: ArenaRunRequest["models"] = ["gemini-2.5-flash", "llama-3.3-70b"];
+const DEFAULT_MODELS: ArenaRunRequest["models"] = ["gemini-2.5-flash", "llama-3.3-70b"];
 const FIELD_CLASS =
-  "resize-y rounded-md border border-border bg-surface px-3 py-2 font-mono text-[13px] leading-relaxed placeholder:text-muted";
+  "field-sizing-content resize-none rounded-md bg-transparent px-2 py-1 font-mono text-[13px] leading-relaxed placeholder:text-muted";
 
 type Run =
   | { status: "idle" | "loading" }
   | { status: "error"; message: string }
   | { status: "success"; comparison: ArenaComparisonResult };
+
+type Vote =
+  | { status: "none" | "pending" }
+  | { status: "saved"; modelId: string }
+  | { status: "error"; message: string };
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function ArenaView() {
   const draftKey = usePeekStore((state) => state.arenaDraft.key);
@@ -27,81 +35,142 @@ function Playground() {
   const project = useActiveProject();
   const [systemPrompt, setSystemPrompt] = useState(draft.systemPrompt);
   const [prompt, setPrompt] = useState(draft.prompt);
+  const [models, setModels] = useState(DEFAULT_MODELS);
   const [run, setRun] = useState<Run>({ status: "idle" });
-  const canRun = project !== undefined && prompt.trim() !== "" && run.status !== "loading";
+  const [vote, setVote] = useState<Vote>({ status: "none" });
+  const running = run.status === "loading";
+  const canRun = project !== undefined && prompt.trim() !== "" && !running;
+  const options = [...new Set([...DEFAULT_MODELS, ...models, ...(project?.models ?? [])])];
 
   async function runComparison() {
     if (!project || !canRun) return;
     setRun({ status: "loading" });
+    setVote({ status: "none" });
     try {
       const comparison = await runArenaComparison({
         projectId: project.id,
         systemPrompt: systemPrompt.trim() || null,
         prompt,
-        models: MODELS,
+        models,
       });
       setRun({ status: "success", comparison });
     } catch (error) {
-      setRun({ status: "error", message: error instanceof Error ? error.message : String(error) });
+      setRun({ status: "error", message: messageOf(error) });
     }
   }
 
-  return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 p-5">
-      <h1 className="text-lg font-medium">Arena</h1>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void runComparison();
-        }}
-        className="flex flex-col gap-4"
-      >
-        <label className="flex flex-col gap-1.5 text-sm">
-          System prompt (optional)
-          <textarea
-            rows={2}
-            value={systemPrompt}
-            onChange={(event) => setSystemPrompt(event.target.value)}
-            className={FIELD_CLASS}
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          Prompt
-          <textarea
-            rows={6}
-            required
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Write the prompt to send to both models"
-            className={FIELD_CLASS}
-          />
-        </label>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">{MODELS.join(" vs ")}</p>
-          <button
-            type="submit"
-            disabled={!canRun}
-            className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-background hover:not-disabled:bg-accent/90 disabled:bg-raised disabled:text-muted"
-          >
-            {run.status === "loading" ? "Running…" : "Run Comparison"}
-          </button>
-        </div>
-      </form>
+  async function submitVote(runId: string, modelId: string) {
+    setVote({ status: "pending" });
+    try {
+      const saved = await voteArenaWinner(runId, modelId);
+      setVote({ status: "saved", modelId: saved.modelId });
+    } catch (error) {
+      setVote({ status: "error", message: messageOf(error) });
+    }
+  }
 
-      {run.status === "idle" && (
-        <EmptyState title="No comparison yet" description="Run a prompt to see both answers side by side." />
-      )}
-      {run.status === "loading" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {MODELS.map((model) => (
-            <div key={model} className="rounded-lg border border-border">
-              <LoadingState label={`Waiting for ${model}`} />
+  function selectModel(index: number, model: string) {
+    setModels(([first, second]) => (index === 0 ? [model, second] : [first, model]));
+    // The displayed answers belong to the previous pair of models.
+    setRun({ status: "idle" });
+  }
+
+  return (
+    <>
+      <PageHeader title="Arena" description="Compare model performance and outputs side by side on the same prompt" />
+      <div className="flex flex-col gap-5 p-6">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void runComparison();
+          }}
+          className="rounded-lg border border-border bg-surface"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <h2 className="font-medium">Prompt / Input</h2>
+            <button
+              type="submit"
+              disabled={!canRun}
+              className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-background enabled:hover:bg-accent/90 disabled:bg-raised disabled:text-muted"
+            >
+              {running ? "Running…" : "Run Comparison"}
+            </button>
+          </div>
+          <div className="flex flex-col gap-3 p-4">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="arena-system" className="px-2 font-mono text-[13px] text-warning">
+                system:
+              </label>
+              <textarea
+                id="arena-system"
+                value={systemPrompt}
+                onChange={(event) => setSystemPrompt(event.target.value)}
+                placeholder="Optional instructions for both models"
+                className={FIELD_CLASS}
+              />
             </div>
-          ))}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="arena-prompt" className="px-2 font-mono text-[13px] text-warning">
+                user:
+              </label>
+              <textarea
+                id="arena-prompt"
+                required
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder="Write the prompt to send to both models"
+                className={`${FIELD_CLASS} min-h-24`}
+              />
+            </div>
+          </div>
+        </form>
+
+        {run.status === "error" && <ErrorState message={run.message} onRetry={runComparison} />}
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          {models.map((model, index) => {
+            const result = run.status === "success" ? run.comparison.results[index] : undefined;
+            const isWinner = vote.status === "saved" && vote.modelId === model;
+            return (
+              <section
+                key={index}
+                aria-label={model}
+                className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-surface p-4 ${isWinner ? "border-accent" : "border-border"}`}
+              >
+                <select
+                  aria-label={index === 0 ? "First model" : "Second model"}
+                  value={model}
+                  disabled={running}
+                  onChange={(event) => selectModel(index, event.target.value)}
+                  className="max-w-full self-start rounded-md border border-border bg-surface py-1.5 pr-8 pl-3 text-sm"
+                >
+                  {options.map((option) => (
+                    <option key={option} disabled={option === models[1 - index]}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                {running && <LoadingState label={`Waiting for ${model}`} />}
+                {run.status === "idle" && (
+                  <p className="py-8 text-center text-sm text-muted">Run a comparison to see this model&apos;s answer.</p>
+                )}
+                {run.status === "success" && result && (
+                  <ResultCard
+                    result={result}
+                    isWinner={isWinner}
+                    voteDisabled={vote.status === "pending" || vote.status === "saved"}
+                    onVote={() => submitVote(run.comparison.runId, model)}
+                  />
+                )}
+              </section>
+            );
+          })}
         </div>
-      )}
-      {run.status === "error" && <ErrorState message={run.message} onRetry={runComparison} />}
-      {run.status === "success" && <Comparison key={run.comparison.runId} comparison={run.comparison} />}
-    </div>
+        <p role="status" className="min-h-5 text-sm text-muted">
+          {vote.status === "saved" && "Vote saved."}
+          {vote.status === "error" && <span className="text-danger">Vote not saved. {vote.message}</span>}
+        </p>
+      </div>
+    </>
   );
 }
