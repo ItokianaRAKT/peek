@@ -28,7 +28,7 @@ export function KpiCards({ stats, range }: { stats: StatsSummary; range: StatsRa
       <Card
         label="Total Requests"
         value={formatCount(totalRequests)}
-        detail={`Avg ${formatCount(Math.round(totalRequests / days))} requests / day`}
+        detail={`Avg ${formatCount(Math.round((totalRequests / days) * 10) / 10)} requests / day`}
       >
         <Change current={totalRequests} previous={previous?.totalRequests} />
       </Card>
