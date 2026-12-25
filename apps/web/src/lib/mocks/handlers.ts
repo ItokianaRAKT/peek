@@ -1,10 +1,12 @@
 import { ApiRequestError } from "../api/client.ts";
 import {
   calculateCost,
+  FALLBACK_MODELS,
   type ArenaComparisonResult,
   type ArenaModelResult,
   type ArenaRunRequest,
   type ArenaVote,
+  type ModelInfo,
   type Project,
   type StatsRange,
   type StatsSummary,
@@ -15,6 +17,8 @@ import { countTokens, mockProjects, mockTraces, MODELS } from "./data.ts";
 import { SCENARIOS } from "./scenarios.ts";
 
 const DAY_MS = 86_400_000;
+/** For the models that have no demo trace. */
+const DEFAULT_SPEED = { baseLatencyMs: 400, msPerToken: 5 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -47,6 +51,11 @@ export async function getTraceById(id: string): Promise<Trace> {
   return trace;
 }
 
+export async function getModels(): Promise<ModelInfo[]> {
+  await wait(200);
+  return [...FALLBACK_MODELS];
+}
+
 function isJson(text: string) {
   try {
     JSON.parse(text);
@@ -61,16 +70,14 @@ function answer(request: ArenaRunRequest, modelId: string, index: number): Arena
   const response =
     scenario?.responses[index] ??
     `Mock answer from ${modelId}. Connect a Peek server to compare real responses to this prompt.`;
-  const model = MODELS.find(({ id }) => id === modelId);
-  if (!model) throw new ApiRequestError("unknown_model", `Unknown model: ${modelId}.`);
-
+  const { baseLatencyMs, msPerToken } = MODELS.find(({ id }) => id === modelId) ?? DEFAULT_SPEED;
   const promptTokens = countTokens((request.systemPrompt ?? "") + request.prompt);
   const completionTokens = countTokens(response);
   return {
     modelId,
     response,
     error: null,
-    latencyMs: Math.round((model.baseLatencyMs + completionTokens * model.msPerToken) * (0.8 + Math.random() * 0.6)),
+    latencyMs: Math.round((baseLatencyMs + completionTokens * msPerToken) * (0.8 + Math.random() * 0.6)),
     costUsd: calculateCost(modelId, promptTokens, completionTokens),
     promptTokens,
     completionTokens,
