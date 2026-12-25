@@ -14,7 +14,7 @@ export function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="flex gap-1 md:flex-col">
+    <nav aria-label="Main" className="flex gap-1 px-3 pb-3 md:flex-col">
       {LINKS.map(({ href, label, icon }) => {
         const active = pathname === href;
         return (
@@ -22,11 +22,11 @@ export function NavLinks() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${
-              active ? "bg-raised text-foreground" : "text-muted hover:bg-surface hover:text-foreground"
+            className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm ${
+              active ? "bg-accent/10 text-accent" : "text-muted hover:bg-surface hover:text-foreground"
             }`}
           >
-            <Icon name={icon} className={`size-4 ${active ? "text-accent" : ""}`} />
+            <Icon name={icon} />
             {label}
           </Link>
         );

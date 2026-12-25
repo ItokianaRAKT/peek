@@ -40,12 +40,12 @@ export function ServerStatus() {
 
   const { label, dot } = STATUSES[status];
   return (
-    <div className="flex flex-col gap-1.5 text-xs text-muted">
-      <p>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted">
+      <p className="flex items-center gap-2">
+        <span aria-hidden className={`size-2 rounded-full ${dot}`} />
         {isLocal ? "Local Instance" : hostname} • Port {displayedPort}
       </p>
-      <p role="status" className="flex items-center gap-2 text-foreground">
-        <span aria-hidden className={`size-2 rounded-full ${dot}`} />
+      <p role="status" className="rounded-full border border-border px-2 py-0.5 text-foreground">
         {label}
       </p>
     </div>
