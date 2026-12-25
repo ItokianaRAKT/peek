@@ -36,6 +36,7 @@ The dashboard calls the server by default, even without an `.env` file. To show 
 - Every view that loads data handles the `loading`, `error` and `empty` states.
 - Files under `src/lib` import each other with relative paths and the `.ts` extension, so `node --test` can run them without a build.
 - Icons are inline SVGs in `src/components/icons.tsx`. Do not install an icon package.
+- Side-by-side panels are resized with `src/components/resize-handle.tsx`, placed just after the panel. Its size is a `--panel-*` CSS variable with a default in the class, saved in `localStorage` and restored by the script in `layout.tsx`.
 - Dark theme only: background `#0B0D10`, 1px borders, emerald accent. Use the tokens in `globals.css`, not raw colors.
 
 ## Shared package rules

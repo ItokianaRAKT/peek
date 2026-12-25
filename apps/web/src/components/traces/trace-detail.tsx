@@ -43,8 +43,8 @@ export function TraceDetail({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="flex flex-col gap-6 p-6">
-        <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="@container flex flex-col gap-6 p-6">
+        <dl className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
           <Kpi label="Latency">{formatLatency(trace.latencyMs)}</Kpi>
           <Kpi label="Tokens">
             {formatCount(trace.promptTokens)} → {formatCount(trace.completionTokens)}

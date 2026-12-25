@@ -6,7 +6,7 @@ import { ServerStatus } from "./server-status";
 
 export function Sidebar() {
   return (
-    <aside className="flex shrink-0 flex-col border-b border-border md:w-60 md:border-r md:border-b-0">
+    <aside className="flex shrink-0 flex-col border-b border-border md:w-(--panel-sidebar,15rem) md:border-b-0">
       <div className="flex items-center gap-2.5 px-5 py-4 md:border-b md:border-border md:py-5">
         <Icon name="eye" className="size-6 text-accent" />
         <span className="text-lg font-semibold">Peek</span>

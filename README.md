@@ -7,6 +7,8 @@ Peek records the calls your application makes to AI models and shows them in a l
 - **Arena**: one prompt sent to two models, side by side, with a vote for the better answer.
 - **Stats**: cost, latency, success rate and volume over 7 or 30 days.
 
+On a wide screen, drag the line between two panels to resize them: the sidebar, the trace list, the two arena answers and the two middle stats panels. With the keyboard, focus the line and use the left and right arrows. The browser remembers the sizes, and a double-click restores the default.
+
 ![Traces view: a call streamed through the proxy, with its prompt, answer, latency, tokens and cost](docs/screenshots/traces.png)
 
 <details>

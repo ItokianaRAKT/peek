@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { ResizeHandle } from "@/components/resize-handle";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { getTraces } from "@/lib/api/services";
 import type { Project, TraceFilters } from "@peek/shared";
@@ -30,7 +31,7 @@ function ProjectTraces({ project }: { project: Project }) {
     <div className="flex h-full flex-col lg:flex-row">
       <section
         aria-label="Trace list"
-        className="flex max-h-1/2 min-h-0 shrink-0 flex-col border-b border-border lg:max-h-none lg:w-96 lg:border-r lg:border-b-0"
+        className="flex max-h-1/2 min-h-0 shrink-0 flex-col border-b border-border lg:max-h-none lg:w-(--panel-trace-list,24rem) lg:max-w-3/5 lg:border-b-0"
       >
         <h1 className="sr-only">Traces</h1>
         <TraceFiltersBar models={project.models} filters={filters} onChange={setFilters} />
@@ -47,6 +48,14 @@ function ProjectTraces({ project }: { project: Project }) {
             ))}
         </div>
       </section>
+      <ResizeHandle
+        variable="--panel-trace-list"
+        label="Resize the trace list"
+        unit="px"
+        min={280}
+        max={800}
+        className="hidden w-px bg-border lg:block"
+      />
       <section aria-label="Trace details" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         {selectedId ? (
           <TraceDetail id={selectedId} />
