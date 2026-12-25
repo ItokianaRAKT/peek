@@ -19,6 +19,8 @@ Run from the repository root: `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm li
 
 Server only: `pnpm --filter @peek/server dev` (or `start`, `test`, `db:generate`). It creates, migrates and seeds `apps/server/data/peek.db` at startup. Delete `apps/server/data/` to start over.
 
+To add about 15 simulated traces to a running server: `pnpm --filter @peek/sdk example`. It calls no AI provider and exits with 1 if a trace is missing.
+
 For real arena answers, copy `apps/server/.env.example` to `apps/server/.env`, fill in the provider keys and restart the server. A model whose key is missing gets a simulated answer.
 
 To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and set `NEXT_PUBLIC_USE_MOCKS=false`. `NEXT_PUBLIC_*` values are inlined at build time: restart or rebuild after changing them.
@@ -45,6 +47,7 @@ To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and
 - Import from `@peek/shared` with `import type` only. The built JavaScript must have no runtime dependency.
 - `pnpm --filter @peek/sdk build` compiles to `dist/`, which is what consumers import. Tests and typecheck run on the source, without a build.
 - Result shapes and error codes live in `src/extract.ts`. Check field names in the provider's types, and never read a property of a stream: it can consume it.
+- `examples/` is typechecked but never built. It imports `../src/index.ts`, so it runs without a build.
 - With `debug: true`, print the reason only, never a prompt, an answer or an error thrown by `extract`.
 
 ## Server rules
