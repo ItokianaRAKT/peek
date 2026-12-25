@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
@@ -6,6 +7,9 @@ import { createDb } from "./db/client.ts";
 import { seed } from "./db/seed.ts";
 
 const PORT = 4242;
+
+// Node gives up on each address of a provider after 250 ms, too short for a slow connection.
+setDefaultAutoSelectFamilyAttemptTimeout(5000);
 
 // Not --env-file-if-exists: with a missing file, "node --watch" crashes on Ctrl+C and can leave the server running.
 const envFile = join(import.meta.dirname, "../.env");
