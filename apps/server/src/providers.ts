@@ -120,12 +120,15 @@ async function findProvider(model: string, registry: ModelRegistry) {
 }
 
 /** Where the proxy sends a model. Throws when `PEEK_PROXY_TARGET_URL` is not a web address. */
-export function findProxyTarget(model: string): ChatTarget {
+export async function findProxyTarget(model: string, registry: ModelRegistry): Promise<ChatTarget> {
   if (model.startsWith("gemini-")) return google;
   if (model.startsWith("llama-") || model.startsWith("mixtral-")) return groq;
   const url = process.env.PEEK_PROXY_TARGET_URL?.trim().replace(/\/+$/, "");
   // Without a custom target, gpt-oss goes to Groq: OpenAI's own API does not serve it.
-  if (!url) return model.startsWith("openai/gpt-oss-") ? groq : openai;
+  if (!url) {
+    if (model.startsWith("openai/gpt-oss-")) return groq;
+    return /^(gpt-|o\d)/.test(model) ? openai : ((await findListedProvider(model, registry)) ?? openai);
+  }
   if (url === openai.url) return openai;
   if (!/^https?:/i.test(url) || !URL.canParse(url)) {
     throw new ApiHttpError(500, "INVALID_CONFIGURATION", "PEEK_PROXY_TARGET_URL is not a valid http(s) URL.");

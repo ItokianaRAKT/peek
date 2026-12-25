@@ -38,7 +38,7 @@ export function proxyRoutes(db: Db, registry: ModelRegistry) {
     // First, so the provider gets the exact bytes: parseBody then reads this copy.
     const requestBody = await c.req.arrayBuffer();
     const { model, messages, stream } = await parseBody(c, requestSchema);
-    const target = findProxyTarget(model);
+    const target = await findProxyTarget(model, registry);
     const clientKey = c.req.header("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
     const key = clientKey ?? process.env[target.envKey];
     if (!key) {

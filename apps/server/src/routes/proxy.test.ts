@@ -99,9 +99,10 @@ test("the model picks the provider and its key", async () => {
     ["mixtral-8x7b", "", GROQ, "env-groq", "groq"],
     ["openai/gpt-oss-120b", "", GROQ, "env-groq", "groq"],
     ["gpt-4o", "", OPENAI, "env-openai", "openai"],
-    ["anything", "", OPENAI, "env-openai", "openai"],
+    ["o3", "", OPENAI, "env-openai", "openai"],
     ["gpt-4o", "https://api.openai.com/v1/", OPENAI, "env-openai", "openai"],
     ["gemini-3.8-flash", custom, GEMINI, "env-gemini", "google"],
+    ["qwen/qwen-9", custom, "https://openrouter.ai/api/v1/chat/completions", "env-openai", "openrouter.ai"],
     ["openai/gpt-oss-120b", custom, "https://openrouter.ai/api/v1/chat/completions", "env-openai", "openrouter.ai"],
   ];
   for (const [index, [model, target, url, key, provider]] of cases.entries()) {
@@ -112,6 +113,25 @@ test("the model picks the provider and its key", async () => {
     const trace = (await recorded()).at(-1)!;
     assert.deepEqual([trace.model, trace.provider], [model, provider]);
   }
+});
+
+test("a model without a known prefix goes to the provider that lists it, else to OpenAI", async () => {
+  const { send, recorded } = setup();
+  const calls = stubModelLists({}, () => chat());
+  const cases = [
+    ["gemma-9", GEMINI, "env-gemini", "google"],
+    ["qwen/qwen-9", GROQ, "env-groq", "groq"],
+    ["anything", OPENAI, "env-openai", "openai"],
+  ];
+  for (const [model, url, key, provider] of cases) {
+    await (await send({ model })).text();
+    const call = calls.at(-1)!;
+    assert.deepEqual([call.url, call.headers.get("authorization")], [url, `Bearer ${key}`]);
+    const trace = (await recorded()).at(-1)!;
+    assert.deepEqual([trace.model, trace.provider, trace.costUsd], [model, provider, 0]);
+  }
+  // The three lists are loaded once.
+  assert.equal(calls.length, 6);
 });
 
 test("the client's key wins, and only useful headers are forwarded", async () => {
