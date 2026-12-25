@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { env } from "../env.ts";
-import { apiErrorSchema } from "../schemas/api-error.ts";
+import { apiErrorSchema } from "@peek/shared";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 

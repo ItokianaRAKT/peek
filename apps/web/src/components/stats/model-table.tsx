@@ -1,5 +1,5 @@
 import { formatCost, formatCount, formatLatency, formatPercent } from "@/lib/format";
-import type { ModelBreakdown } from "@/lib/schemas/stats";
+import type { ModelBreakdown } from "@peek/shared";
 
 export function ModelTable({ models }: { models: ModelBreakdown[] }) {
   const total = models.reduce((sum, row) => sum + row.requests, 0);

@@ -1,6 +1,4 @@
-import type { ApiError } from "../schemas/api-error.ts";
-import type { Project } from "../schemas/project.ts";
-import type { Trace } from "../schemas/trace.ts";
+import { calculateCost, type ApiError, type Project, type Trace } from "@peek/shared";
 import { SCENARIOS } from "./scenarios.ts";
 
 const DAY_MS = 86_400_000;
@@ -8,17 +6,14 @@ const DAY_MS = 86_400_000;
 type MockModel = {
   id: string;
   provider: string;
-  /** USD per million tokens. Illustrative values, not live pricing. */
-  inputPrice: number;
-  outputPrice: number;
   baseLatencyMs: number;
   msPerToken: number;
 };
 
 export const MODELS: MockModel[] = [
-  { id: "gemini-2.5-flash", provider: "google", inputPrice: 0.3, outputPrice: 2.5, baseLatencyMs: 380, msPerToken: 4.5 },
-  { id: "llama-3.3-70b", provider: "groq", inputPrice: 0.59, outputPrice: 0.79, baseLatencyMs: 210, msPerToken: 3.4 },
-  { id: "gpt-4o-mini", provider: "openai", inputPrice: 0.15, outputPrice: 0.6, baseLatencyMs: 520, msPerToken: 9 },
+  { id: "gemini-2.5-flash", provider: "google", baseLatencyMs: 380, msPerToken: 4.5 },
+  { id: "llama-3.3-70b", provider: "groq", baseLatencyMs: 210, msPerToken: 3.4 },
+  { id: "gpt-4o-mini", provider: "openai", baseLatencyMs: 520, msPerToken: 9 },
 ];
 
 const ERRORS: ApiError[] = [
@@ -48,9 +43,6 @@ function createRandom(seed: number) {
 /** Rough average of four characters per token. */
 export const countTokens = (text: string) => Math.ceil(text.length / 4);
 
-export const costOf = (model: MockModel, promptTokens: number, completionTokens: number) =>
-  (promptTokens * model.inputPrice + completionTokens * model.outputPrice) / 1_000_000;
-
 function createTraces(now: number): Trace[] {
   const random = createRandom(42);
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
@@ -79,7 +71,7 @@ function createTraces(now: number): Trace[] {
         latencyMs: Math.round(latencyMs),
         promptTokens,
         completionTokens,
-        costUsd: costOf(model, promptTokens, completionTokens),
+        costUsd: calculateCost(model.id, promptTokens, completionTokens),
         systemPrompt: scenario.system,
         userPrompt: scenario.user,
         response,

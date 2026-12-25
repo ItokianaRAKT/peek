@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
-import { arenaComparisonResultSchema } from "../schemas/arena.ts";
-import { projectSchema } from "../schemas/project.ts";
-import { statsSummarySchema } from "../schemas/stats.ts";
-import { traceSchema } from "../schemas/trace.ts";
+import { arenaComparisonResultSchema, projectSchema, statsSummarySchema, traceSchema } from "@peek/shared";
 import { getProjects, getStats, getTraceById, getTraces, runArenaComparison } from "./handlers.ts";
 import { SCENARIOS } from "./scenarios.ts";
 

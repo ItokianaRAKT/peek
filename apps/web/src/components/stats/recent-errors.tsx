@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { formatDateTime } from "@/lib/format";
-import type { StatsSummary } from "@/lib/schemas/stats";
+import type { StatsSummary } from "@peek/shared";
 
 export function RecentErrors({ errors }: { errors: StatsSummary["recentErrors"] }) {
   if (errors.length === 0) return <p className="text-sm text-muted">No errors in this period.</p>;

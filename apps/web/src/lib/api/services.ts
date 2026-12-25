@@ -3,14 +3,20 @@ import { env } from "../env.ts";
 import {
   arenaComparisonResultSchema,
   arenaVoteSchema,
+  healthSchema,
+  projectSchema,
+  statsSummarySchema,
+  traceSchema,
   type ArenaComparisonResult,
   type ArenaRunRequest,
   type ArenaVote,
-} from "../schemas/arena.ts";
-import { healthSchema, type Health } from "../schemas/health.ts";
-import { projectSchema, type Project } from "../schemas/project.ts";
-import { statsSummarySchema, type StatsRange, type StatsSummary } from "../schemas/stats.ts";
-import { traceSchema, type Trace, type TraceFilters } from "../schemas/trace.ts";
+  type Health,
+  type Project,
+  type StatsRange,
+  type StatsSummary,
+  type Trace,
+  type TraceFilters,
+} from "@peek/shared";
 import { fetchApi } from "./client.ts";
 
 const mocksEnabled = env.NEXT_PUBLIC_USE_MOCKS;
