@@ -5,7 +5,7 @@ import { calculateCost, MODEL_PRICING } from "@peek/shared";
 import { createApp } from "../app.ts";
 import { createDb } from "../db/client.ts";
 import { projects, traces } from "../db/schema.ts";
-import { jsonPost } from "../test-utils.ts";
+import { jsonPost, stubModelLists } from "../test-utils.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const GROQ = "https://api.groq.com/openai/v1/chat/completions";
@@ -401,7 +401,17 @@ test("invalid requests are refused in OpenAI's format, without a trace", async (
   assert.equal(evil.headers.get("access-control-allow-origin"), null);
 });
 
-test("lists the priced models in OpenAI's format, without a key", async () => {
+test("lists the models of the providers in OpenAI's format", async () => {
+  stubModelLists();
+  const { data } = await (await setup().app.request("/v1/models")).json();
+  assert.deepEqual(data, [
+    { id: "gemma-9", object: "model", created: 0, owned_by: "google" },
+    { id: "qwen/qwen-9", object: "model", created: 0, owned_by: "groq" },
+    { id: "gpt-99", object: "model", created: 0, owned_by: "openai" },
+  ]);
+});
+
+test("without a key, lists the priced models", async () => {
   const { app } = setup();
   for (const key of ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENAI_API_KEY"]) delete process.env[key];
   const { object, data } = await (await app.request("/v1/models")).json();

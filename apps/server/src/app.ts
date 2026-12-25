@@ -51,7 +51,7 @@ export function createApp(db: Db) {
   app.route("/api", modelRoutes(registry));
   app.route("/api", arenaRoutes(db));
   app.route("/api", statsRoutes(db));
-  app.route("/v1", proxyRoutes(db));
+  app.route("/v1", proxyRoutes(db, registry));
 
   app.notFound((c) => errorResponse(c, 404, "NOT_FOUND", "This route does not exist."));
 
