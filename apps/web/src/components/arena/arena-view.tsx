@@ -1,17 +1,24 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import { Icon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { ResizeHandle } from "@/components/resize-handle";
 import { ErrorState, LoadingState } from "@/components/states";
-import { runArenaComparison, voteArenaWinner } from "@/lib/api/services";
-import type { ArenaComparisonResult, ArenaRunRequest } from "@peek/shared";
+import { getModels, refreshModels, runArenaComparison, voteArenaWinner } from "@/lib/api/services";
+import { groupModels } from "@/lib/models";
+import {
+  FALLBACK_MODELS,
+  isPricingKnown,
+  type ArenaComparisonResult,
+  type ArenaRunRequest,
+} from "@peek/shared";
 import { useActiveProject, usePeekStore } from "@/lib/store";
+import { useQuery } from "@/lib/use-query";
+import { CustomModel } from "./custom-model";
 import { ResultCard } from "./result-card";
 
 const DEFAULT_MODELS: ArenaRunRequest["models"] = ["gemini-3.8-flash", "openai/gpt-oss-120b"];
-/** Offered even when the project has no trace of them. */
-const OTHER_MODELS = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"];
 const FIELD_CLASS =
   "field-sizing-content resize-none rounded-md bg-transparent px-2 py-1 font-mono text-[13px] leading-relaxed placeholder:text-muted";
 
@@ -43,7 +50,15 @@ function Playground() {
   const [vote, setVote] = useState<Vote>({ status: "none" });
   const running = run.status === "loading";
   const canRun = project !== undefined && prompt.trim() !== "" && !running;
-  const options = [...new Set([...DEFAULT_MODELS, ...OTHER_MODELS, ...models, ...(project?.models ?? [])])];
+
+  const [refreshes, setRefreshes] = useState(0);
+  const modelsQuery = useQuery(String(refreshes), (signal) => (refreshes === 0 ? getModels(signal) : refreshModels()));
+  const loadingModels = modelsQuery.status === "loading";
+  // Kept apart from the query, so the last list stays while a refresh runs or after it failed.
+  const [available, setAvailable] = useState(FALLBACK_MODELS);
+  if (modelsQuery.status === "success" && modelsQuery.data !== available) setAvailable(modelsQuery.data);
+  const [customModels, setCustomModels] = useState<string[]>([]);
+  const groups = groupModels(available, [...models, ...customModels, ...(project?.models ?? [])]);
 
   async function runComparison() {
     if (!project || !canRun) return;
@@ -73,6 +88,7 @@ function Playground() {
   }
 
   function selectModel(index: number, model: string) {
+    if (model === models[index]) return;
     setModels(([first, second]) => (index === 0 ? [model, second] : [first, model]));
     // The displayed answers belong to the previous pair of models.
     setRun({ status: "idle" });
@@ -130,9 +146,34 @@ function Playground() {
 
         {run.status === "error" && <ErrorState message={run.message} onRetry={runComparison} />}
 
+        <div className="flex items-center justify-end gap-2">
+          <p role="status" className="min-w-0 text-xs break-words text-muted">
+            {loadingModels && "Loading models…"}
+            {modelsQuery.status === "success" && `${available.length} models`}
+            {modelsQuery.status === "error" && (
+              <span className="text-danger">Model list not updated. {modelsQuery.message}</span>
+            )}
+          </p>
+          {/* Not "disabled", which would drop the keyboard focus during the refresh. */}
+          <button
+            type="button"
+            aria-label="Refresh models"
+            title="Refresh models"
+            aria-disabled={loadingModels}
+            onClick={() => !loadingModels && setRefreshes((count) => count + 1)}
+            className="rounded-md p-1.5 text-muted hover:text-foreground aria-disabled:cursor-default aria-disabled:hover:text-muted"
+          >
+            <Icon
+              name="refresh"
+              className={`size-4 ${loadingModels ? "animate-spin motion-reduce:animate-none" : ""}`}
+            />
+          </button>
+        </div>
+
         <div className="grid gap-5 lg:grid-cols-[minmax(0,var(--panel-arena,1fr))_1.25rem_minmax(0,1fr)] lg:gap-x-0">
           {models.map((model, index) => {
             const result = run.status === "success" ? run.comparison.results[index] : undefined;
+            const label = index === 0 ? "First model" : "Second model";
             const isWinner = vote.status === "saved" && vote.modelId === model;
             return (
               <Fragment key={index}>
@@ -140,19 +181,37 @@ function Playground() {
                   aria-label={model}
                   className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-surface p-4 ${isWinner ? "border-accent" : "border-border"}`}
                 >
-                  <select
-                    aria-label={index === 0 ? "First model" : "Second model"}
-                    value={model}
-                    disabled={running}
-                    onChange={(event) => selectModel(index, event.target.value)}
-                    className="max-w-full self-start rounded-md border border-border bg-surface py-1.5 pr-8 pl-3 text-sm"
-                  >
-                    {options.map((option) => (
-                      <option key={option} disabled={option === models[1 - index]}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label={label}
+                      value={model}
+                      disabled={running}
+                      onChange={(event) => selectModel(index, event.target.value)}
+                      className="max-w-full min-w-0 rounded-md border border-border bg-surface py-1.5 pr-8 pl-3 text-sm"
+                    >
+                      {groups.map((group) => (
+                        <optgroup key={group.label} label={group.label}>
+                          {group.ids.map((id) => (
+                            <option key={id} disabled={id === models[1 - index]}>
+                              {id}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <CustomModel
+                      label={label}
+                      otherModel={models[1 - index]}
+                      disabled={running}
+                      onSelect={(id) => {
+                        setCustomModels((ids) => [...ids, id]);
+                        selectModel(index, id);
+                      }}
+                    />
+                    {!isPricingKnown(model) && (
+                      <p className="w-full text-xs text-muted">No known price for this model: its cost shows as $0.</p>
+                    )}
+                  </div>
                   {running && <LoadingState label={`Waiting for ${model}`} />}
                   {run.status === "idle" && (
                     <p className="py-8 text-center text-sm text-muted">Run a comparison to see this model&apos;s answer.</p>

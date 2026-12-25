@@ -4,6 +4,7 @@ const PATHS = {
   arena: "M2.5 3h4.5v10H2.5zM9 3h4.5v10H9z",
   stats: "M3 13V8.5M8 13V3M13 13V6",
   search: "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10ZM10.5 10.5 14 14",
+  refresh: "M13.5 8a5.5 5.5 0 1 1-1.6-3.9l1.6 1.6M13.5 2.5v3.2h-3.2",
   arrowRight: "M3 8h10M9 4l4 4-4 4",
 };
 

@@ -4,6 +4,7 @@ import {
   arenaComparisonResultSchema,
   arenaVoteSchema,
   healthSchema,
+  modelInfoSchema,
   projectSchema,
   statsSummarySchema,
   traceSchema,
@@ -11,6 +12,7 @@ import {
   type ArenaRunRequest,
   type ArenaVote,
   type Health,
+  type ModelInfo,
   type Project,
   type StatsRange,
   type StatsSummary,
@@ -48,6 +50,18 @@ export async function getTraces(
 export async function getTraceById(id: string, signal?: AbortSignal): Promise<Trace> {
   if (mocksEnabled) return (await mocks()).getTraceById(id);
   return fetchApi(`/api/traces/${encodeURIComponent(id)}`, traceSchema, { signal });
+}
+
+export async function getModels(signal?: AbortSignal): Promise<ModelInfo[]> {
+  if (mocksEnabled) return (await mocks()).getModels();
+  return fetchApi("/api/models", z.array(modelInfoSchema), { signal });
+}
+
+/** Asks the providers again instead of reading the server's cache. */
+export async function refreshModels(): Promise<ModelInfo[]> {
+  if (mocksEnabled) return (await mocks()).getModels();
+  // The server refuses a write without the JSON content type, which only comes with a body.
+  return fetchApi("/api/models/refresh", z.array(modelInfoSchema), { method: "POST", body: {} });
 }
 
 export async function runArenaComparison(payload: ArenaRunRequest): Promise<ArenaComparisonResult> {
