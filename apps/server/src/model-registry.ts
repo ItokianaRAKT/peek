@@ -5,8 +5,8 @@ import { GEMINI_URL, PROVIDERS } from "./providers.ts";
 const TTL_MS = 60 * 60_000;
 /** After a provider failed, so its real list comes back soon. */
 const RETRY_MS = 60_000;
-// Below the 10 s after which the dashboard gives up.
-const TIMEOUT_MS = 5000;
+// Below the 10 s after which the dashboard gives up, above the 5 s that index.ts gives to each address.
+const TIMEOUT_MS = 8000;
 
 type ProviderId = ModelInfo["provider"];
 type Source = {
