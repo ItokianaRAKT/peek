@@ -7,13 +7,15 @@ Local observability and benchmarking platform for AI models. pnpm monorepo.
 | Path | Role |
 | --- | --- |
 | `apps/web` | Dashboard: Next.js App Router (`src/`), TypeScript strict, Tailwind CSS, Zustand, Zod |
-| `apps/server` | Reserved for the backend (port 4242) |
+| `apps/server` | `@peek/server`: local API on port 4242, Hono, SQLite (`better-sqlite3`), Drizzle ORM |
 | `packages/shared` | `@peek/shared`: Zod schemas, inferred types and model pricing, used by the web app and the server |
 | `packages/sdk` | Reserved for the TypeScript SDK |
 
 ## Commands
 
 Run from the repository root: `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+
+Server only: `pnpm --filter @peek/server dev` (or `start`, `test`, `db:generate`). It creates, migrates and seeds `apps/server/data/peek.db` at startup. Delete `apps/server/data/` to start over.
 
 To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and set `NEXT_PUBLIC_USE_MOCKS=false`. `NEXT_PUBLIC_*` values are inlined at build time: restart or rebuild after changing them.
 
@@ -32,6 +34,15 @@ To use a real backend, copy `apps/web/.env.example` to `apps/web/.env.local` and
 - Types come from the Zod schemas in `packages/shared/src/schemas/` through Zod inference. Import them from `@peek/shared`, never from a deep path, and do not redeclare them.
 - The package has no build step: consumers run its TypeScript source, so use erasable syntax only and relative imports with the `.ts` extension.
 - Model prices live only in `packages/shared/src/pricing.ts`. An unknown model costs 0.
+
+## Server rules
+
+- The server runs its TypeScript source with Node 24, without a build step: same syntax and import rules as the shared package.
+- `createApp(db)` in `src/app.ts` holds the routes. Tests call `app.request` with `createDb(":memory:")`, never the network or `data/peek.db`.
+- To change the database, edit `src/db/schema.ts`, run `pnpm --filter @peek/server db:generate`, and commit the generated files in `drizzle/`. They are applied at startup. Never edit a committed migration.
+- Dates are stored as ISO 8601 UTC text with milliseconds (`toISOString()`), so they sort as text.
+- To return an error, throw `ApiHttpError(status, code, message)`. Any other exception is logged and becomes a 500 `INTERNAL_ERROR`.
+- Traces hold private prompts and there is no authentication. Keep the server on `127.0.0.1`, with the `Host` check, the single CORS origin and the JSON content type required on writes.
 
 ## API contracts
 

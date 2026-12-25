@@ -28,3 +28,4 @@ Thumbs.db
 # local databases
 *.db
 *.sqlite
+apps/server/data/
