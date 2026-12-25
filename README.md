@@ -3,6 +3,7 @@
 Peek records the calls your application makes to AI models and shows them in a local dashboard. It runs on your machine and stores everything in a SQLite file.
 
 - **Traces**: the prompt, answer, latency, tokens, cost and error of each call, with search and filters.
+- **Proxy**: an OpenAI-compatible URL that records the calls of any client, without changing its code.
 - **Arena**: one prompt sent to two models, side by side, with a vote for the better answer.
 - **Stats**: cost, latency, success rate and volume over 7 or 30 days.
 
@@ -150,15 +151,100 @@ Traces are sent in the background. If Peek is stopped or slow, your application 
 
 `withPeek` reads the answer and tokens from OpenAI, Groq and Gemini results. For another format, pass `extract: (result) => ({ response, inputTokens, outputTokens })` next to `model`.
 
+## Record any OpenAI-compatible client with the proxy
+
+The server also answers `POST /v1/chat/completions` and `GET /v1/models` in OpenAI's format. It forwards each call to the real provider, returns the response unchanged, streamed or not, and records the trace. Point your client at it:
+
+```sh
+OPENAI_BASE_URL=http://localhost:4242/v1
+```
+
+To try it, with `GROQ_API_KEY` set in `apps/server/.env`:
+
+```sh
+curl http://localhost:4242/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "x-peek-project: my-project" \
+  -d '{"model": "openai/gpt-oss-120b", "messages": [{"role": "user", "content": "Say hello"}]}'
+```
+
+| Header | Role |
+| --- | --- |
+| `Authorization: Bearer <key>` | Optional. Key of the provider that serves the model. Without it, Peek uses the one in `apps/server/.env` |
+| `x-peek-project` | Optional. Project id of the trace, `proxy-default` when absent |
+| `Content-Type: application/json` | Required |
+
+The model name picks the provider:
+
+| Model | Provider | Key in `apps/server/.env` |
+| --- | --- | --- |
+| `gemini-*` | Google | `GEMINI_API_KEY` |
+| `llama-*`, `mixtral-*` | Groq | `GROQ_API_KEY` |
+| `openai/gpt-oss-*`, when `PEEK_PROXY_TARGET_URL` is empty | Groq | `GROQ_API_KEY` |
+| any other | `PEEK_PROXY_TARGET_URL`, or OpenAI when it is empty | `OPENAI_API_KEY` |
+
+A key sent by the client always wins, and goes to the provider in this table. If your client insists on a key, a made-up one is refused by the provider: send a real one, or no `Authorization` header at all. In the same way, an OpenAI key sent with a `gemini-*` model goes to Google.
+
+`PEEK_PROXY_TARGET_URL` takes the base URL of any OpenAI-compatible API, such as `https://openrouter.ai/api/v1`. It receives `OPENAI_API_KEY` when the client sends no key, so put that API's key there, or any value if it needs none.
+
+`GET /v1/models` lists the models whose price Peek knows. It is only a guide: your account may not have access to all of them, and any other model name works too.
+
+### OpenCode
+
+Add a provider to `opencode.json`, in your project or in `~/.config/opencode/`. This is the format of OpenCode 2:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "peek": {
+      "name": "Peek",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://localhost:4242/v1" },
+      "headers": { "x-peek-project": "opencode" },
+      "models": {
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" },
+        "openai/gpt-oss-120b": { "name": "GPT-OSS 120B" }
+      }
+    }
+  }
+}
+```
+
+Then pick a model with `/models`, or run `opencode run -m peek/gemini-3.8-flash "Say hello"`. No key is configured here, so OpenCode sends none and Peek uses the ones in `apps/server/.env`.
+
+OpenCode 1 uses other names: `provider` instead of `providers`, `"npm": "@ai-sdk/openai-compatible"` instead of `package`, and `options` for both `baseURL` and `headers`. See [its documentation](https://opencode.ai/v1/docs/providers/#custom-provider).
+
+Use a custom provider as above, not OpenCode's built-in OpenAI one: OpenAI models can use the Responses API (`/v1/responses`), which the proxy does not have.
+
+### Vercel AI SDK
+
+```ts
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { generateText } from "ai";
+
+const peek = createOpenAICompatible({
+  name: "peek",
+  baseURL: "http://localhost:4242/v1",
+  headers: { "x-peek-project": "my-project" },
+  includeUsage: true, // exact token counts when streaming
+});
+
+const { text } = await generateText({ model: peek("gemini-3.8-flash"), prompt: "Say hello" });
+```
+
+With `@ai-sdk/openai`, `OPENAI_BASE_URL` is enough, but write `openai.chat("gpt-4o-mini")`: `openai("gpt-4o-mini")` calls `/v1/responses` and gets a 404. That package and the official `openai` one refuse to start without an `OPENAI_API_KEY`.
+
 ## Environment variables
 
 | Variable | Where | Default | Role |
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_PEEK_API_URL` | `apps/web/.env` | `http://localhost:4242` | Server called by the dashboard |
 | `NEXT_PUBLIC_USE_MOCKS` | `apps/web/.env` | `false` | `true` shows built-in demo data, without a server |
-| `GEMINI_API_KEY` | `apps/server/.env` | empty | Real arena answers for `gemini-*` models |
-| `GROQ_API_KEY` | `apps/server/.env` | empty | Real arena answers for `openai/gpt-oss-*` and `llama-*` models |
-| `OPENAI_API_KEY` | `apps/server/.env` | empty | Real arena answers for `gpt-*` models |
+| `GEMINI_API_KEY` | `apps/server/.env` | empty | Arena and proxy key for `gemini-*` models |
+| `GROQ_API_KEY` | `apps/server/.env` | empty | Arena and proxy key for `openai/gpt-oss-*` and `llama-*` models, and `mixtral-*` in the proxy |
+| `OPENAI_API_KEY` | `apps/server/.env` | empty | Arena key for `gpt-*` models, and proxy key for every model not sent to Google or Groq |
+| `PEEK_PROXY_TARGET_URL` | `apps/server/.env` | `https://api.openai.com/v1` | API that gets the models the proxy does not send to Google or Groq |
 | `PEEK_API_URL` | your application | `http://localhost:4242` | Server used by the SDK and the simulation script |
 
 Each app has an `.env.example` to copy. Restart after a change. The `NEXT_PUBLIC_*` values are fixed at build time, so a production build must be rebuilt.
@@ -166,15 +252,17 @@ Each app has an `.env.example` to copy. Restart after a change. The `NEXT_PUBLIC
 ## Architecture
 
 ```
-your application -- @peek/sdk --> server (Hono, port 4242) --> SQLite
-                                     ^
-                     dashboard (Next.js, port 3000)
+your application -- @peek/sdk --+
+                                |
+any OpenAI client -- /v1 -------+--> server (Hono, port 4242) --> SQLite
+                                |        |
+dashboard (Next.js, port 3000) -+        +--> Google, Groq, OpenAI or another API
 ```
 
 | Path | Role |
 | --- | --- |
 | `apps/web` | Dashboard |
-| `apps/server` | API, database and calls to the model providers |
+| `apps/server` | API, proxy, database and calls to the model providers |
 | `packages/sdk` | Client that records calls from your application, and the `peek init` command |
 | `packages/shared` | Zod schemas, types and model prices shared by the others |
 
@@ -194,7 +282,10 @@ The API endpoints and the development rules are in [AGENTS.md](AGENTS.md).
 ## Known limits
 
 - Costs are estimates from list prices, even when a free tier makes the call free. A model missing from `packages/shared/src/pricing.ts` costs $0.
-- A streamed call is recorded when the stream opens, without its answer or tokens.
+- With `withPeek`, a streamed call is recorded when the stream opens, without its answer or tokens. The proxy records the full answer.
+- The proxy estimates tokens, at about four characters each, when the provider sends no count. This happens when streaming without `"stream_options": { "include_usage": true }`. The estimate leaves out images and tool definitions, and the trace says `tokensEstimated: true`.
+- The proxy only handles chat completions: no `/v1/responses`, embeddings, images or audio. It keeps text and tool calls from an answer, and only the first choice when several are asked for.
+- The proxy gives up on a provider that stays silent for 5 minutes.
 - `process.exit()` loses the traces still being sent. A normal exit waits for them.
 - The dashboard does not refresh by itself. Reload it to see new traces and projects.
 - Open the dashboard at `http://localhost:3000`. The server refuses other origins, including `127.0.0.1:3000` or another port.

@@ -1,12 +1,21 @@
 import type { ApiError, Health } from "@peek/shared";
-import { Hono } from "hono";
+import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Db } from "./db/client.ts";
 import { ApiHttpError } from "./errors.ts";
 import { arenaRoutes } from "./routes/arena.ts";
 import { projectRoutes } from "./routes/projects.ts";
+import { proxyRoutes } from "./routes/proxy.ts";
 import { statsRoutes } from "./routes/stats.ts";
 import { traceRoutes } from "./routes/traces.ts";
+
+/** `/v1` errors have OpenAI's shape, the one its clients read. The others are an `ApiError`. */
+function errorResponse(c: Context, status: ContentfulStatusCode, code: string, message: string) {
+  if (!c.req.path.startsWith("/v1/")) return c.json<ApiError>({ code, message }, status);
+  const type = status < 500 ? "invalid_request_error" : "server_error";
+  return c.json({ error: { message, type, param: null, code } }, status);
+}
 
 export function createApp(db: Db) {
   const app = new Hono();
@@ -22,28 +31,30 @@ export function createApp(db: Db) {
   app.use(cors({ origin: "http://localhost:3000" }));
 
   // JSON bodies force a CORS preflight. Without this, any website could post text/plain here.
-  app.use("/api/*", async (c, next) => {
+  const requireJson: MiddlewareHandler = async (c, next) => {
     const contentType = c.req.header("content-type")?.split(";")[0].trim().toLowerCase();
     if (!["GET", "HEAD"].includes(c.req.method) && contentType !== "application/json") {
       throw new ApiHttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Send the request with Content-Type: application/json.");
     }
     await next();
-  });
+  };
+  app.use("/api/*", requireJson);
+  // Also keeps other websites from spending the provider keys.
+  app.use("/v1/*", requireJson);
 
   app.get("/api/health", (c) => c.json<Health>({ status: "ok" }));
   app.route("/api", projectRoutes(db));
   app.route("/api", traceRoutes(db));
   app.route("/api", arenaRoutes(db));
   app.route("/api", statsRoutes(db));
+  app.route("/v1", proxyRoutes(db));
 
-  app.notFound((c) => c.json<ApiError>({ code: "NOT_FOUND", message: "This route does not exist." }, 404));
+  app.notFound((c) => errorResponse(c, 404, "NOT_FOUND", "This route does not exist."));
 
   app.onError((error, c) => {
-    if (error instanceof ApiHttpError) {
-      return c.json<ApiError>({ code: error.code, message: error.message }, error.status);
-    }
+    if (error instanceof ApiHttpError) return errorResponse(c, error.status, error.code, error.message);
     console.error(error);
-    return c.json<ApiError>({ code: "INTERNAL_ERROR", message: "Something went wrong on the server." }, 500);
+    return errorResponse(c, 500, "INTERNAL_ERROR", "Something went wrong on the server.");
   });
 
   return app;
