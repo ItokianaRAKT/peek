@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ApiHttpError } from "./errors.ts";
 
 // Below the 120 s after which the dashboard gives up on a comparison.
 const TIMEOUT_MS = 60_000;
@@ -6,9 +7,9 @@ const TIMEOUT_MS = 60_000;
 type Prompt = { model: string; systemPrompt: string | null; prompt: string };
 type Answer = { text: string; promptTokens: number; completionTokens: number };
 type Parsed = Omit<Answer, "text"> & { text: string | null | undefined; stopReason: string | null | undefined };
-type Provider = {
-  name: string;
-  envKey: string;
+/** An OpenAI-compatible API: `url` is the base of its `/chat/completions`. */
+export type ChatTarget = { name: string; envKey: string; url: string };
+type Provider = ChatTarget & {
   request: (prompt: Prompt, key: string) => { url: string; headers: Record<string, string>; body: object };
   parse: (body: unknown) => Parsed;
 };
@@ -21,11 +22,12 @@ const chatSchema = z.object({
 });
 
 /** Chat Completions format, shared by OpenAI and Groq. */
-const chatProvider = (name: string, envKey: string, baseUrl: string): Provider => ({
+const chatProvider = (name: string, envKey: string, url: string): Provider => ({
   name,
   envKey,
+  url,
   request: ({ model, systemPrompt, prompt }, key) => ({
-    url: `${baseUrl}/chat/completions`,
+    url: `${url}/chat/completions`,
     headers: { authorization: `Bearer ${key}` },
     body: {
       model,
@@ -46,7 +48,7 @@ const chatProvider = (name: string, envKey: string, baseUrl: string): Provider =
   },
 });
 
-const tokenCount = z.int().nonnegative().default(0);
+export const tokenCount = z.int().nonnegative().default(0);
 
 const geminiSchema = z.object({
   candidates: z
@@ -69,11 +71,14 @@ const geminiSchema = z.object({
   }),
 });
 
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta";
+
 const google: Provider = {
   name: "Google",
   envKey: "GEMINI_API_KEY",
+  url: `${GEMINI_URL}/openai`,
   request: ({ model, systemPrompt, prompt }, key) => ({
-    url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    url: `${GEMINI_URL}/models/${encodeURIComponent(model)}:generateContent`,
     headers: { "x-goog-api-key": key },
     body: {
       contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -104,13 +109,28 @@ function findProvider(model: string) {
   if (model.startsWith("llama-") || model.startsWith("openai/gpt-oss-")) return groq;
 }
 
+/** Where the proxy sends a model. Throws when `PEEK_PROXY_TARGET_URL` is not a web address. */
+export function findProxyTarget(model: string): ChatTarget {
+  if (model.startsWith("gemini-")) return google;
+  if (model.startsWith("llama-") || model.startsWith("mixtral-")) return groq;
+  const url = process.env.PEEK_PROXY_TARGET_URL?.trim().replace(/\/+$/, "");
+  // Without a custom target, gpt-oss goes to Groq: OpenAI's own API does not serve it.
+  if (!url) return model.startsWith("openai/gpt-oss-") ? groq : openai;
+  if (url === openai.url) return openai;
+  if (!/^https?:/i.test(url) || !URL.canParse(url)) {
+    throw new ApiHttpError(500, "INVALID_CONFIGURATION", "PEEK_PROXY_TARGET_URL is not a valid http(s) URL.");
+  }
+  return { name: new URL(url).hostname, envKey: openai.envKey, url };
+}
+
 /** Names used in Peek that differ from the provider's. */
-const PROVIDER_MODEL_IDS = new Map([["llama-3.3-70b", "llama-3.3-70b-versatile"]]);
+export const PROVIDER_MODEL_IDS = new Map([["llama-3.3-70b", "llama-3.3-70b-versatile"]]);
 
 /** Its message is shown to the user: never put a key or a provider's response body in it. */
 export class ProviderError extends Error {}
 
-function httpError({ name, envKey }: Provider, model: string, status: number) {
+/** `envKey` names the key to check. */
+export function httpError({ name, envKey }: Pick<ChatTarget, "name" | "envKey">, model: string, status: number) {
   if (status === 401 || status === 403) return `${name} refused the API key. Check ${envKey}.`;
   if (status === 404) return `${name} does not offer the model "${model}" to this account.`;
   if (status === 429) return `${name} rate limit or quota reached. Try again later.`;
@@ -119,7 +139,7 @@ function httpError({ name, envKey }: Provider, model: string, status: number) {
 }
 
 /** Rough average of four characters per token. */
-const countTokens = (text: string) => Math.ceil(text.length / 4);
+export const countTokens = (text: string) => Math.ceil(text.length / 4);
 
 async function simulate({ name, envKey }: Provider, { model, systemPrompt, prompt }: Prompt): Promise<Answer> {
   const text = `[Simulated answer] ${name} was not called for ${model}, because ${envKey} is not set. Add it to apps/server/.env and restart the server to get a real answer. The latency, tokens and cost shown here are simulated too.`;
